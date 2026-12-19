@@ -62,6 +62,7 @@ export const VenueCanvas: React.FC = () => {
     toggleSelectId,
     clearSelection,
     addBoundary,
+    updateBoundary,
     addCustomPolygonTable,
     updateTable,
     updateChair,
@@ -316,7 +317,22 @@ export const VenueCanvas: React.FC = () => {
     }[b.boundaryType];
 
     return (
-      <Group key={b.id} onClick={(e) => handleSelectClick(b.id, e)}>
+      <Group
+        key={b.id}
+        draggable={!b.isLocked && toolMode === 'select' && !spaceDown}
+        onClick={(e) => handleSelectClick(b.id, e)}
+        onDragEnd={(e) => {
+          const dx = snapCm(e.target.x());
+          const dy = snapCm(e.target.y());
+          e.target.x(0);
+          e.target.y(0);
+          if (dx !== 0 || dy !== 0) {
+            updateBoundary(b.id, {
+              points: b.points.map((p) => ({ x: p.x + dx, y: p.y + dy })),
+            });
+          }
+        }}
+      >
         <Line
           points={flatPts}
           closed
@@ -351,6 +367,19 @@ export const VenueCanvas: React.FC = () => {
         onClick={(e) => handleSelectClick(z.id, e)}
         onDragEnd={(e) => {
           updateZone(z.id, { xCm: snapCm(e.target.x()), yCm: snapCm(e.target.y()) });
+        }}
+        onTransformEnd={(e) => {
+          const node = e.target;
+          const sx = node.scaleX();
+          const sy = node.scaleY();
+          node.scaleX(1);
+          node.scaleY(1);
+          updateZone(z.id, {
+            xCm: snapCm(node.x()),
+            yCm: snapCm(node.y()),
+            widthCm: Math.max(100, z.widthCm * sx),
+            lengthCm: Math.max(100, z.lengthCm * sy),
+          });
         }}
       >
         <Rect

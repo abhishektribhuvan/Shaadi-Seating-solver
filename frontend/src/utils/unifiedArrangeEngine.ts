@@ -48,13 +48,15 @@ function tableDimsForCapacity(
   cap: number,
   pref: 'auto' | 'round' | 'rectangle'
 ): { shape: TableShape; w: number; l: number } {
+  // Smart shape selection by seat count:
+  // <= 4: Round, 5-6: Big Round, >= 7 (8+): Rectangle
   const shape: TableShape =
-    pref === 'auto' ? (cap >= 10 ? 'rectangle' : 'round') : pref;
+    pref === 'auto' ? (cap >= 7 ? 'rectangle' : 'round') : pref;
   if (shape === 'rectangle') {
-    const w = cap <= 6 ? 182.9 : cap <= 8 ? 220 : cap <= 10 ? 250 : 290;
+    const w = cap <= 6 ? 190 : cap <= 8 ? 235 : cap <= 10 ? 265 : 300;
     return { shape, w, l: 106.7 };
   }
-  const d = cap <= 4 ? 115 : cap <= 6 ? 137.2 : cap <= 8 ? 152.4 : 175;
+  const d = cap <= 4 ? 115 : cap <= 6 ? 148 : cap <= 8 ? 162 : 180;
   return { shape, w: d, l: d };
 }
 
@@ -268,12 +270,74 @@ export function runUnifiedAutoArrangeAndSeat(
     const fam = familyMap.get(fid);
     const famName = fam?.name ?? 'Family';
     const isVip = main.some((m) => activeGuests[m].isVip) || elders.some((m) => activeGuests[m].isVip);
+
+    // Case A: If main has exactly maxSeats + 1 members (just 1 extra guest),
+    // absorb that 1 extra guest by increasing that table's seats by +1 instead of spawning a new table.
+    if (main.length === maxSeats + 1) {
+      const canAllSitTogether = !main.some((a, i) =>
+        main.slice(i + 1).some((b) => conflict[a][b])
+      );
+      if (canAllSitTogether) {
+        const bId = `fam_${fid}_0`;
+        buckets.push({
+          id: bId,
+          label: famName,
+          memberIndices: [...main],
+          isVip,
+          isAccessible: main.some((m) => activeGuests[m].needsWheelchair),
+          isOverflow: false,
+        });
+        if (elders.length > 0) {
+          createBucketsForGroup(`fam_eld_${fid}`, `${famName} (Elders)`, elders, isVip, bId);
+        }
+        continue;
+      }
+    }
+
+    // Case B: Split main into chunks of <= maxSeats
     const mainAnchor = createBucketsForGroup(`fam_${fid}`, famName, main, isVip);
-    if (elders.length > 0) {
+
+    // If main produced an overflow bucket and this family also has an Elders group with room,
+    // try placing those overflow members into the same family's Elders table (without violating conflicts).
+    const remainingElders = [...elders];
+    if (remainingElders.length > 0) {
+      const overflowBuckets = buckets.filter(
+        (b) => b.id.startsWith(`fam_${fid}_`) && b.id !== `fam_${fid}_0`
+      );
+      for (const ob of overflowBuckets) {
+        if (remainingElders.length + ob.memberIndices.length <= maxSeats) {
+          const canMerge = ob.memberIndices.every(
+            (om) => !remainingElders.some((em) => conflict[om][em])
+          );
+          if (canMerge) {
+            ob.memberIndices.push(...remainingElders);
+            ob.label = `${famName} (Elders & Family)`;
+            ob.isAccessible = ob.memberIndices.some((m) => activeGuests[m].needsWheelchair);
+            remainingElders.length = 0;
+            break;
+          }
+        }
+      }
+    }
+
+    // If an overflow bucket has just 1 extra member and main table has no conflict, absorb +1 into main table!
+    const lastOverflowIdx = buckets.findIndex(
+      (b) => b.id.startsWith(`fam_${fid}_`) && b.id !== `fam_${fid}_0` && b.memberIndices.length === 1
+    );
+    if (lastOverflowIdx >= 0) {
+      const mainB = buckets.find((b) => b.id === `fam_${fid}_0`);
+      const singleMem = buckets[lastOverflowIdx].memberIndices[0];
+      if (mainB && !mainB.memberIndices.some((m) => conflict[m][singleMem])) {
+        mainB.memberIndices.push(singleMem);
+        buckets.splice(lastOverflowIdx, 1);
+      }
+    }
+
+    if (remainingElders.length > 0) {
       createBucketsForGroup(
         `fam_eld_${fid}`,
         `${famName} (Elders)`,
-        elders,
+        remainingElders,
         isVip,
         mainAnchor
       );
@@ -320,28 +384,56 @@ export function runUnifiedAutoArrangeAndSeat(
   const bucketTablePos = new Map<string, Point2D>();
   const diagnostics: string[] = [];
 
+  // Adaptive spacing based on remaining usable hall area and number of tables (neither too close nor too far)
+  const areaW = Math.max(400, maxX - minX);
+  const areaH = Math.max(400, maxY - minY);
+  const areaPerTable = (areaW * areaH) / Math.max(1, buckets.length);
+  const adaptiveSpacing = Math.max(
+    70,
+    Math.min(165, Math.sqrt(areaPerTable) - 210)
+  );
+  const baseSpacing = opts.tableSpacingCm ?? adaptiveSpacing;
+  const midX = (minX + maxX) * 0.5;
+
   const placeBucket = (b: TableBucket, spacingCm: number): boolean => {
+    // Allow +1 seat when a single extra member was absorbed
+    const rawNeed = b.memberIndices.length;
     const cap = b.isOverflow
-      ? Math.max(4, Math.min(maxSeats, Math.ceil(b.memberIndices.length / 2) * 2))
-      : Math.max(4, Math.min(maxSeats, Math.max(b.memberIndices.length, 6)));
+      ? Math.max(4, Math.min(maxSeats + 1, rawNeed <= 4 ? 4 : rawNeed <= 6 ? 6 : rawNeed))
+      : Math.max(4, Math.min(maxSeats + 1, rawNeed <= 4 ? 4 : rawNeed <= 6 ? 6 : Math.max(rawNeed, 8)));
     const dims = tableDimsForCapacity(cap, opts.preferredShape);
 
-    const step = 75;
+    const stepX = Math.max(65, Math.round((dims.w + spacingCm * 0.85) / 2));
+    const stepY = Math.max(65, Math.round((dims.l + spacingCm * 0.85) / 2));
     const pad = Math.max(dims.w, dims.l) * 0.5 + 32;
     const candidates: { x: number; y: number; score: number }[] = [];
 
     const anchorPos = b.nearBucketId ? bucketTablePos.get(b.nearBucketId) : null;
 
-    for (let y = minY + pad; y <= maxY - pad; y += step) {
-      for (let x = minX + pad; x <= maxX - pad; x += step) {
-        let sc = -Math.hypot(x - stagePos.x, y - stagePos.y); // closer to stage is higher
+    // Generate symmetrical X offsets around midX so layout stays balanced left-to-right
+    const xOffsets: number[] = [midX];
+    for (let dx = stepX; midX + dx <= maxX - pad || midX - dx >= minX + pad; dx += stepX) {
+      if (midX - dx >= minX + pad) xOffsets.push(midX - dx);
+      if (midX + dx <= maxX - pad) xOffsets.push(midX + dx);
+    }
+
+    for (let y = minY + pad; y <= maxY - pad; y += stepY) {
+      for (const x of xOffsets) {
+        let sc = -Math.hypot(x - stagePos.x, y - stagePos.y) - Math.abs(x - midX) * 0.15;
+        const footHalfW = dims.w * 0.5 + 25;
+        const footHalfL = dims.l * 0.5 + 25;
+        const inVip =
+          vipZone &&
+          Math.abs(x - vipZone.xCm) + footHalfW <= vipZone.widthCm * 0.5 &&
+          Math.abs(y - vipZone.yCm) + footHalfL <= vipZone.lengthCm * 0.5;
+
         if (anchorPos) {
-          sc = -Math.hypot(x - anchorPos.x, y - anchorPos.y) * 3.0; // strongly prefer right next to main family table!
+          sc = -Math.hypot(x - anchorPos.x, y - anchorPos.y) * 3.5;
+          if (b.isVip && inVip) sc += 50000;
         } else if (b.isVip && vipZone) {
-          const inVip =
-            Math.abs(x - vipZone.xCm) <= vipZone.widthCm * 0.5 &&
-            Math.abs(y - vipZone.yCm) <= vipZone.lengthCm * 0.5;
-          if (inVip) sc += 1500;
+          if (inVip) sc += 100000; // Strictly prioritize placing VIP tables inside the changed VIP zone!
+        } else if (!b.isVip && vipZone && inVip) {
+          sc -= 50000; // Keep non-VIP tables out of VIP zone if space exists elsewhere
         }
         candidates.push({ x, y, score: sc });
       }
@@ -349,11 +441,29 @@ export function runUnifiedAutoArrangeAndSeat(
 
     candidates.sort((a, b2) => b2.score - a.score);
 
+    // If VIP zone was moved outside the usable boundary, still allow VIP tables inside VIP zone
+    const effectiveArea: Point2D[] =
+      b.isVip && vipZone
+        ? [
+            { x: vipZone.xCm - vipZone.widthCm * 0.5, y: vipZone.yCm - vipZone.lengthCm * 0.5 },
+            { x: vipZone.xCm + vipZone.widthCm * 0.5, y: vipZone.yCm - vipZone.lengthCm * 0.5 },
+            { x: vipZone.xCm + vipZone.widthCm * 0.5, y: vipZone.yCm + vipZone.lengthCm * 0.5 },
+            { x: vipZone.xCm - vipZone.widthCm * 0.5, y: vipZone.yCm + vipZone.lengthCm * 0.5 },
+          ]
+        : area;
+
     for (const c of candidates) {
+      const targetArea =
+        b.isVip &&
+        vipZone &&
+        Math.abs(c.x - vipZone.xCm) + dims.w * 0.5 <= vipZone.widthCm * 0.5 &&
+        Math.abs(c.y - vipZone.yCm) + dims.l * 0.5 <= vipZone.lengthCm * 0.5
+          ? effectiveArea
+          : area;
       if (
         isSlotValid(
           venue,
-          area,
+          targetArea,
           c.x,
           c.y,
           dims.w,
@@ -394,7 +504,7 @@ export function runUnifiedAutoArrangeAndSeat(
     return false;
   };
 
-  let currentSpacing = opts.tableSpacingCm ?? 85;
+  let currentSpacing = baseSpacing;
   const unplacedBuckets: TableBucket[] = [];
 
   for (const b of buckets) {

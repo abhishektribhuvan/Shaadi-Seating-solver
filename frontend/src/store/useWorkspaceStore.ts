@@ -416,7 +416,29 @@ function objectDefaults(type: VenueObjectType): {
   }
 }
 
-const initial = createInitialScene();
+function loadInitialOrSavedScene(): SceneSnapshot {
+  try {
+    const raw = localStorage.getItem('shaadi_seating_workspace_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw) as SceneSnapshot;
+      if (parsed && parsed.venue && Array.isArray(parsed.tables)) {
+        return {
+          venue: parsed.venue,
+          boundaries: parsed.boundaries ?? [],
+          tables: parsed.tables,
+          chairs: parsed.chairs ?? [],
+          objects: parsed.objects ?? [],
+          zones: parsed.zones ?? [],
+        };
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return createInitialScene();
+}
+
+const initial = loadInitialOrSavedScene();
 
 const snapshotOf = (s: WorkspaceState): SceneSnapshot => ({
   venue: structuredClone(s.venue),

@@ -470,4 +470,155 @@ describe('Auto Arrange & Seating Optimizer Engines', () => {
     // Bride's Friends separated from Friends & Guests / Groom's Friends
     expect(res.tables.some((t) => t.name.includes("Bride's Friends"))).toBe(true);
   });
+
+  it('absorbs +1 extra member, merges overflow into family elders table, and picks smart shapes', () => {
+    const hall: VenueConfig = {
+      name: 'Smart Shape Hall',
+      widthCm: 2400,
+      lengthCm: 1800,
+      unit: 'cm',
+      gridSpacingCm: 50,
+      snapToGrid: true,
+    };
+    const fams = [
+      { id: 'f_nine', name: 'Nine Family', parentFamilyId: null, side: 'bride' as const, priority: 8 },
+      { id: 'f_ten_eld', name: 'Ten+Elders Family', parentFamilyId: null, side: 'groom' as const, priority: 8 },
+      { id: 'f_four', name: 'Four Family', parentFamilyId: null, side: 'shared' as const, priority: 5 },
+    ];
+    const guests: Guest[] = [
+      // 9 adults in Nine Family -> 1 table of 9 seats (rect) instead of 8 + 1!
+      ...Array.from({ length: 9 }, (_, i) => ({
+        id: `n_${i}`,
+        fullName: `Nine ${i}`,
+        ageCategory: 'adult' as const,
+        familyId: 'f_nine',
+        groupIds: [],
+        rsvpStatus: 'confirmed' as const,
+        needsWheelchair: false,
+        needsElderlyComfort: false,
+        isVip: false,
+        preferredZoneId: null,
+        guardianGuestId: null,
+        notes: '',
+      })),
+      // 10 adults + 2 elders in Ten+Elders Family -> 8 main + (2 overflow + 2 elders merged = 4)
+      ...Array.from({ length: 10 }, (_, i) => ({
+        id: `te_${i}`,
+        fullName: `Ten ${i}`,
+        ageCategory: 'adult' as const,
+        familyId: 'f_ten_eld',
+        groupIds: [],
+        rsvpStatus: 'confirmed' as const,
+        needsWheelchair: false,
+        needsElderlyComfort: false,
+        isVip: false,
+        preferredZoneId: null,
+        guardianGuestId: null,
+        notes: '',
+      })),
+      ...Array.from({ length: 2 }, (_, i) => ({
+        id: `tee_${i}`,
+        fullName: `Ten Elder ${i}`,
+        ageCategory: 'elderly' as const,
+        familyId: 'f_ten_eld',
+        groupIds: [],
+        rsvpStatus: 'confirmed' as const,
+        needsWheelchair: false,
+        needsElderlyComfort: true,
+        isVip: false,
+        preferredZoneId: null,
+        guardianGuestId: null,
+        notes: '',
+      })),
+      // 4 adults in Four Family -> Round table
+      ...Array.from({ length: 4 }, (_, i) => ({
+        id: `fr_${i}`,
+        fullName: `Four ${i}`,
+        ageCategory: 'adult' as const,
+        familyId: 'f_four',
+        groupIds: [],
+        rsvpStatus: 'confirmed' as const,
+        needsWheelchair: false,
+        needsElderlyComfort: false,
+        isVip: false,
+        preferredZoneId: null,
+        guardianGuestId: null,
+        notes: '',
+      })),
+    ];
+
+    const res = runUnifiedAutoArrangeAndSeat(hall, [], [], [], [], guests, fams, [], {
+      maxSeatsPerTable: 8,
+      preferredShape: 'auto',
+      keepEldersNearbyNotSameTable: true,
+    });
+
+    expect(res.summary.feasible).toBe(true);
+    // Nine Family should have 1 table (capacity 9, rectangle), not 2 tables!
+    const nineTables = res.tables.filter((t) => t.name.includes('Nine Family'));
+    expect(nineTables).toHaveLength(1);
+    expect(nineTables[0].capacity).toBe(9);
+    expect(nineTables[0].shape).toBe('rectangle');
+
+    // Four Family should get a Round table (4 seats)
+    const fourTable = res.tables.find((t) => t.name.includes('Four Family'));
+    expect(fourTable?.shape).toBe('round');
+    expect(fourTable?.capacity).toBe(4);
+
+    // Ten+Elders Family should merge its 2 overflow adults into its Elders table (total 2 tables, not 3)
+    const tenTables = res.tables.filter((t) => t.name.includes('Ten+Elders Family'));
+    expect(tenTables).toHaveLength(2);
+  });
+
+  it('arranges VIP tables inside a moved/resized VIP Zone area', () => {
+    const hall: VenueConfig = {
+      name: 'VIP Move Hall',
+      widthCm: 2400,
+      lengthCm: 1800,
+      unit: 'cm',
+      gridSpacingCm: 50,
+      snapToGrid: true,
+    };
+    const vipZone = {
+      id: 'zone_vip_custom',
+      kind: 'zone' as const,
+      name: 'Moved VIP Zone',
+      zoneType: 'vip' as const,
+      xCm: 1900,
+      yCm: 1350,
+      widthCm: 700,
+      lengthCm: 600,
+      color: '#fef3c7',
+      isLocked: false,
+      isHidden: false,
+    };
+    const fams = [
+      { id: 'f_vip', name: 'VIP Family', parentFamilyId: null, side: 'bride' as const, priority: 10 },
+    ];
+    const vipGuests: Guest[] = Array.from({ length: 6 }, (_, i) => ({
+      id: `v_${i}`,
+      fullName: `VIP ${i}`,
+      ageCategory: 'adult' as const,
+      familyId: 'f_vip',
+      groupIds: [],
+      rsvpStatus: 'confirmed' as const,
+      needsWheelchair: false,
+      needsElderlyComfort: false,
+      isVip: true,
+      preferredZoneId: 'zone_vip_custom',
+      guardianGuestId: null,
+      notes: '',
+    }));
+
+    const res = runUnifiedAutoArrangeAndSeat(hall, [], [], [vipZone], [], vipGuests, fams, [], {
+      maxSeatsPerTable: 8,
+      preferredShape: 'auto',
+    });
+
+    expect(res.summary.feasible).toBe(true);
+    const vipTable = res.tables.find((t) => t.name.includes('VIP Family'));
+    expect(vipTable).toBeDefined();
+    expect(Math.abs(vipTable!.xCm - vipZone.xCm)).toBeLessThanOrEqual(vipZone.widthCm * 0.5);
+    expect(Math.abs(vipTable!.yCm - vipZone.yCm)).toBeLessThanOrEqual(vipZone.lengthCm * 0.5);
+  });
 });

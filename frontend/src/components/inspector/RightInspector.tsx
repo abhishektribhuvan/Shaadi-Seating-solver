@@ -800,6 +800,43 @@ export const RightInspector: React.FC = () => {
               onChange={(e) => updateZone(zone.id, { name: e.target.value })}
             />
           </Field>
+          <Field label="Zone Type">
+            <select
+              className={inputCls}
+              value={zone.zoneType}
+              onChange={(e) =>
+                updateZone(zone.id, {
+                  zoneType: e.target.value as 'vip' | 'family' | 'friends' | 'elderly' | 'general',
+                })
+              }
+            >
+              <option value="vip">VIP Zone</option>
+              <option value="family">Family Zone</option>
+              <option value="friends">Friends Zone</option>
+              <option value="elderly">Elderly Comfort</option>
+              <option value="general">General</option>
+            </select>
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label={`Center X (${unit})`}>
+              <input
+                type="number"
+                step="1"
+                className={inputCls}
+                value={toDisp(zone.xCm)}
+                onChange={(e) => updateZone(zone.id, { xCm: fromDisp(parseFloat(e.target.value)) })}
+              />
+            </Field>
+            <Field label={`Center Y (${unit})`}>
+              <input
+                type="number"
+                step="1"
+                className={inputCls}
+                value={toDisp(zone.yCm)}
+                onChange={(e) => updateZone(zone.id, { yCm: fromDisp(parseFloat(e.target.value)) })}
+              />
+            </Field>
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <Field label={`Width (${unit})`}>
               <input

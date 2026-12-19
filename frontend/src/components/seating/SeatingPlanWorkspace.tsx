@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Sparkles,
-  RefreshCw,
   Lock,
   Unlock,
   ArrowLeftRight,
@@ -10,32 +9,44 @@ import {
   AlertTriangle,
   CheckCircle2,
   Search,
+  Map as MapIcon,
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { useGuestStore } from '../../store/useGuestStore';
 import { validateSeatingPlan } from '../../utils/seatingOptimizerEngine';
+import type { UnifiedArrangeOptions } from '../../utils/unifiedArrangeEngine';
 
 interface SeatingPlanWorkspaceProps {
-  onRunOptimize: (
-    incremental: boolean,
-    opts?: { autoExpandTableSeats?: boolean; keepEldersNearbyNotSameTable?: boolean }
-  ) => void;
+  onUnifiedAutoArrange: (opts: UnifiedArrangeOptions) => void;
   onStatusToast: (msg: string) => void;
 }
 
 export const SeatingPlanWorkspace: React.FC<SeatingPlanWorkspaceProps> = ({
-  onRunOptimize,
+  onUnifiedAutoArrange,
   onStatusToast,
 }) => {
-  const { tables, chairs, updateChair, swapChairGuests, assignGuestToChair } =
+  const { tables, chairs, updateChair, swapChairGuests, assignGuestToChair, setActiveTab } =
     useWorkspaceStore();
   const { guests, families, relationships, lastSeatingSummary } = useGuestStore();
 
   const [viewBy, setViewBy] = useState<'tables' | 'families'>('tables');
   const [search, setSearch] = useState('');
   const [swapSourceChairId, setSwapSourceChairId] = useState<string | null>(null);
-  const [autoExpandSeats, setAutoExpandSeats] = useState(true);
+  const [maxSeatsPerTable, setMaxSeatsPerTable] = useState(8);
+  const [preferredShape, setPreferredShape] = useState<'auto' | 'round' | 'rectangle'>('auto');
   const [eldersNearby, setEldersNearby] = useState(true);
+  const [stageFacingOnly, setStageFacingOnly] = useState(false);
+
+  const handleMoveGuestToTable = (guestId: string, targetTableId: string) => {
+    const emptyChair = chairs.find((c) => c.tableId === targetTableId && !c.assignedGuestId && !c.isLocked);
+    if (!emptyChair) {
+      onStatusToast('No empty unlocked chair on that table — swap with a guest or increase seats.');
+      return;
+    }
+    assignGuestToChair(emptyChair.id, guestId);
+    const tbl = tables.find((t) => t.id === targetTableId);
+    onStatusToast(`Moved guest to ${tbl?.name ?? 'table'}`);
+  };
 
   const guestMap = new Map(guests.map((g) => [g.id, g]));
   const familyMap = new Map(families.map((f) => [f.id, f.name]));
@@ -140,46 +151,65 @@ export const SeatingPlanWorkspace: React.FC<SeatingPlanWorkspaceProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer mr-1">
-            <input
-              type="checkbox"
-              checked={autoExpandSeats}
-              onChange={(e) => setAutoExpandSeats(e.target.checked)}
-            />
-            Auto-expand table seats
-          </label>
-          <label className="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer mr-2">
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
+            <span>Max Seats/Table:</span>
+            <select
+              className="px-2 py-1 border border-slate-300 rounded bg-white text-xs"
+              value={maxSeatsPerTable}
+              onChange={(e) => setMaxSeatsPerTable(parseInt(e.target.value, 10))}
+            >
+              <option value={6}>6</option>
+              <option value={8}>8</option>
+              <option value={10}>10</option>
+              <option value={12}>12</option>
+            </select>
+          </div>
+          <select
+            className="px-2 py-1 border border-slate-300 rounded bg-white text-xs text-slate-700"
+            value={preferredShape}
+            onChange={(e) => setPreferredShape(e.target.value as 'auto' | 'round' | 'rectangle')}
+          >
+            <option value="auto">Smart Shape</option>
+            <option value="round">Round Tables</option>
+            <option value="rectangle">Rect Tables</option>
+          </select>
+          <label className="flex items-center gap-1 text-[11px] text-slate-600 cursor-pointer">
             <input
               type="checkbox"
               checked={eldersNearby}
               onChange={(e) => setEldersNearby(e.target.checked)}
             />
-            Elders at nearby table
+            Elders nearby
+          </label>
+          <label className="flex items-center gap-1 text-[11px] text-slate-600 cursor-pointer mr-1">
+            <input
+              type="checkbox"
+              checked={stageFacingOnly}
+              onChange={(e) => setStageFacingOnly(e.target.checked)}
+            />
+            Half-chairs
           </label>
           <button
             onClick={() =>
-              onRunOptimize(true, {
-                autoExpandTableSeats: autoExpandSeats,
+              onUnifiedAutoArrange({
+                maxSeatsPerTable,
+                preferredShape,
                 keepEldersNearbyNotSameTable: eldersNearby,
+                stageFacingOnly,
               })
             }
-            className="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1.5"
-            title="Reoptimize while keeping existing assignments stable"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Incremental Update
-          </button>
-          <button
-            onClick={() =>
-              onRunOptimize(false, {
-                autoExpandTableSeats: autoExpandSeats,
-                keepEldersNearbyNotSameTable: eldersNearby,
-              })
-            }
-            className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5"
+            className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5 shadow-xs"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Optimize Seating
+            Auto Arrange
+          </button>
+          <button
+            onClick={() => setActiveTab('layout')}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1"
+            title="View tables on 2D Venue Canvas"
+          >
+            <MapIcon className="w-3.5 h-3.5" />
+            2D Map
           </button>
           <button
             onClick={handleExportCSV}
@@ -323,6 +353,22 @@ export const SeatingPlanWorkspace: React.FC<SeatingPlanWorkspaceProps> = ({
                                 className="flex items-center gap-1"
                                 onClick={(e) => e.stopPropagation()}
                               >
+                                {g && !c.isLocked && (
+                                  <select
+                                    className="px-1 py-0.5 text-[10px] border border-slate-200 rounded bg-white text-slate-600 max-w-[95px]"
+                                    value={t.id}
+                                    title="Move guest to another table"
+                                    onChange={(e) => handleMoveGuestToTable(g.id, e.target.value)}
+                                  >
+                                    {tables
+                                      .filter((tb) => !tb.isHidden)
+                                      .map((tb) => (
+                                        <option key={tb.id} value={tb.id}>
+                                          {tb.name}
+                                        </option>
+                                      ))}
+                                  </select>
+                                )}
                                 <button
                                   onClick={() => updateChair(c.id, { isLocked: !c.isLocked })}
                                   title={c.isLocked ? 'Unlock seat' : 'Lock seat'}

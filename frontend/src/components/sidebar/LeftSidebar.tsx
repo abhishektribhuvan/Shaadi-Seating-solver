@@ -192,9 +192,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ onOpenAutoArrange }) =
                   >
                     <Sparkles className="w-4 h-4 text-indigo-600 shrink-0" />
                     <div className="text-left">
-                      <div>Auto-Fill Tables</div>
+                      <div>Auto Arrange Tables & Guests</div>
                       <div className="text-[10px] text-indigo-600/80 font-normal">
-                        Let the engine place tables for you
+                        Creates family & friend tables in 1 click
                       </div>
                     </div>
                   </button>

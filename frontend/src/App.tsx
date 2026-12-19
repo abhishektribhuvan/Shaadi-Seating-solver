@@ -6,14 +6,15 @@ import { RightInspector } from './components/inspector/RightInspector';
 import { BottomStatusBar } from './components/statusbar/BottomStatusBar';
 import { GuestsWorkspace } from './components/guests/GuestsWorkspace';
 import { SeatingPlanWorkspace } from './components/seating/SeatingPlanWorkspace';
-import { AutoArrangeModal } from './components/modals/AutoArrangeModal';
 import { useWorkspaceStore } from './store/useWorkspaceStore';
 import { useGuestStore } from './store/useGuestStore';
-import { runLocalSeatingOptimizer } from './utils/seatingOptimizerEngine';
+import {
+  runUnifiedAutoArrangeAndSeat,
+  type UnifiedArrangeOptions,
+} from './utils/unifiedArrangeEngine';
 
 export function App() {
   const [toast, setToast] = useState<string | null>(null);
-  const [showAutoArrange, setShowAutoArrange] = useState(false);
 
   const activeTab = useWorkspaceStore((s) => s.activeTab);
   const setActiveTab = useWorkspaceStore((s) => s.setActiveTab);
@@ -28,35 +29,33 @@ export function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const handleGenerateSeating = (
-    incremental = false,
-    opts?: { autoExpandTableSeats?: boolean; keepEldersNearbyNotSameTable?: boolean }
-  ) => {
+  const handleUnifiedAutoArrange = (opts?: Partial<UnifiedArrangeOptions>) => {
     const ws = useWorkspaceStore.getState();
     const gs = useGuestStore.getState();
-    const stage = ws.objects.find((o) => !o.isHidden && o.objectType === 'stage');
-    const stagePos = stage ? { x: stage.xCm, y: stage.yCm } : { x: ws.venue.widthCm / 2, y: 120 };
-
-    const { updatedTables, updatedChairs, summary } = runLocalSeatingOptimizer(
-      gs.guests,
-      gs.relationships,
+    const { tables, chairs, summary } = runUnifiedAutoArrangeAndSeat(
+      ws.venue,
+      ws.boundaries,
+      ws.objects,
+      ws.zones,
       ws.tables,
-      ws.chairs,
+      gs.guests,
+      gs.families,
+      gs.relationships,
       {
-        incrementalMode: incremental,
-        autoExpandTableSeats: opts?.autoExpandTableSeats ?? true,
+        maxSeatsPerTable: opts?.maxSeatsPerTable ?? 8,
+        preferredShape: opts?.preferredShape ?? 'auto',
         keepEldersNearbyNotSameTable: opts?.keepEldersNearbyNotSameTable ?? true,
-        stagePos,
+        stageFacingOnly: opts?.stageFacingOnly ?? false,
       }
     );
-    ws.applyOptimizedLayout(updatedTables, updatedChairs);
+    ws.applyOptimizedLayout(tables, chairs);
     gs.setLastSeatingSummary(summary);
     setActiveTab('seating');
-    if (summary.feasible) {
-      showToast(`Seating optimized! Score: ${summary.satisfactionScore}%`);
-    } else {
-      showToast(summary.diagnostics[0] || 'Constraint conflict detected — check Seating Plan');
-    }
+    showToast(
+      summary.feasible
+        ? `Auto Arranged ${tables.length} tables & seated all guests (${summary.satisfactionScore}%)`
+        : summary.diagnostics[0] || 'Check Seating Plan diagnostics'
+    );
   };
 
   // Global keyboard shortcuts
@@ -106,14 +105,13 @@ export function App() {
     <div className="w-screen h-screen flex flex-col overflow-hidden bg-slate-100 text-slate-900">
       <TopToolbar
         onStatusToast={showToast}
-        onOpenAutoArrange={() => setShowAutoArrange(true)}
-        onGenerateSeating={() => handleGenerateSeating(false)}
+        onAutoArrange={() => handleUnifiedAutoArrange()}
       />
 
       <div className="flex-1 flex min-h-0 overflow-hidden relative">
         {activeTab === 'layout' && (
           <>
-            <LeftSidebar onOpenAutoArrange={() => setShowAutoArrange(true)} />
+            <LeftSidebar onOpenAutoArrange={() => handleUnifiedAutoArrange()} />
             <VenueCanvas />
             <RightInspector />
           </>
@@ -121,12 +119,12 @@ export function App() {
         {activeTab === 'guests' && (
           <GuestsWorkspace
             onStatusToast={showToast}
-            onGenerateSeating={() => handleGenerateSeating(false)}
+            onGenerateSeating={() => handleUnifiedAutoArrange()}
           />
         )}
         {activeTab === 'seating' && (
           <SeatingPlanWorkspace
-            onRunOptimize={(inc, opts) => handleGenerateSeating(inc, opts)}
+            onUnifiedAutoArrange={(opts) => handleUnifiedAutoArrange(opts)}
             onStatusToast={showToast}
           />
         )}
@@ -137,13 +135,6 @@ export function App() {
           </div>
         )}
       </div>
-
-      {showAutoArrange && (
-        <AutoArrangeModal
-          onClose={() => setShowAutoArrange(false)}
-          onStatusToast={showToast}
-        />
-      )}
 
       <BottomStatusBar />
     </div>

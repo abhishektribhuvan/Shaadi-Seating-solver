@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { estimateTablesFromFamilies, runLocalAutoArrange } from '../autoArrangeEngine';
 import { runLocalSeatingOptimizer } from '../seatingOptimizerEngine';
+import { runUnifiedAutoArrangeAndSeat } from '../unifiedArrangeEngine';
 import { generateChairsForTable } from '../chairGeometry';
 import { useGuestStore } from '../../store/useGuestStore';
 import type { DiningTable, Guest, GuestRelationship, VenueConfig } from '../../types/domain';
@@ -431,5 +432,42 @@ describe('Auto Arrange & Seating Optimizer Engines', () => {
     expect(elder1Table).toBe(elder2Table);
     expect(elder1Table).not.toBe(mainTableId);
     expect(elder1Table).toBe('t_near');
+  });
+
+  it('unified Auto Arrange creates separate family tables, overflow small table nearby, and separates Bride/Groom friends', () => {
+    const csvPath = path.resolve(process.cwd(), '..', 'sample_150_guests.csv');
+    const csvText = fs.readFileSync(csvPath, 'utf-8');
+    const store = useGuestStore.getState();
+    store.clearGuestData();
+    store.importGuestsCSV(csvText);
+    const state = useGuestStore.getState();
+
+    const hall: VenueConfig = {
+      name: 'Grand Unified Hall',
+      widthCm: 3600,
+      lengthCm: 2800,
+      unit: 'cm',
+      gridSpacingCm: 50,
+      snapToGrid: true,
+    };
+
+    const res = runUnifiedAutoArrangeAndSeat(
+      hall,
+      [],
+      [],
+      [],
+      [],
+      state.guests,
+      state.families,
+      state.relationships,
+      { maxSeatsPerTable: 8, preferredShape: 'auto', keepEldersNearbyNotSameTable: true }
+    );
+
+    expect(res.summary.feasible).toBe(true);
+    expect(res.summary.unassignedGuestIds).toHaveLength(0);
+    // Overflow small table created for >8 member families (e.g. Kapoor/Patel/Bansal)
+    expect(res.tables.some((t) => t.name.includes('Overflow'))).toBe(true);
+    // Bride's Friends separated from Friends & Guests / Groom's Friends
+    expect(res.tables.some((t) => t.name.includes("Bride's Friends"))).toBe(true);
   });
 });

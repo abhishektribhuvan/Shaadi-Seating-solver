@@ -202,7 +202,7 @@ export const GuestsWorkspace: React.FC<GuestsWorkspaceProps> = ({
             className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Auto-Assign All Guests
+            Auto Arrange Tables & Guests
           </button>
         </div>
       </div>

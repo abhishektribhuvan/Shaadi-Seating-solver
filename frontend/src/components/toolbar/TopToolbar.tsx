@@ -3,7 +3,6 @@ import {
   Undo2,
   Redo2,
   Save,
-  LayoutGrid,
   Sparkles,
   Download,
   Users,
@@ -15,15 +14,13 @@ import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 
 interface TopToolbarProps {
   onStatusToast: (msg: string) => void;
-  onOpenAutoArrange?: () => void;
-  onGenerateSeating?: () => void;
+  onAutoArrange: () => void;
   onOpenExport?: () => void;
 }
 
 export const TopToolbar: React.FC<TopToolbarProps> = ({
   onStatusToast,
-  onOpenAutoArrange,
-  onGenerateSeating,
+  onAutoArrange,
   onOpenExport,
 }) => {
   const {
@@ -379,11 +376,11 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
           }`}
         >
           <ClipboardList className="w-3.5 h-3.5 text-indigo-600" />
-          <span>3. Seating Plan</span>
+          <span>3. Auto Arrange & Seating</span>
         </button>
       </div>
 
-      {/* Right: Quick Undo/Redo + Smart Automation CTAs */}
+      {/* Right: Quick Undo/Redo + Single Unified Auto Arrange CTA */}
       <div className="flex items-center gap-1.5">
         <button
           onClick={undo}
@@ -405,25 +402,11 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
         <div className="h-5 w-px bg-slate-200 mx-0.5" />
 
         <button
-          onClick={
-            onOpenAutoArrange ??
-            (() => onStatusToast('Auto Arrange Engine ready in Milestone 5'))
-          }
-          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium flex items-center gap-1.5 transition-colors shadow-xs"
-        >
-          <LayoutGrid className="w-3.5 h-3.5" />
-          <span>Auto Arrange</span>
-        </button>
-
-        <button
-          onClick={
-            onGenerateSeating ??
-            (() => onStatusToast('Guest Seating Optimizer ready in Milestone 6'))
-          }
-          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5 transition-colors shadow-xs"
+          onClick={onAutoArrange}
+          className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5 transition-colors shadow-xs"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>Generate Seating</span>
+          <span>Auto Arrange</span>
         </button>
 
         <button

@@ -1,7 +1,17 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Stage, Layer, Rect, Circle, Ellipse, Group, Text, Line, Transformer } from 'react-konva';
 import type Konva from 'konva';
+import {
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  Grid3X3,
+  Magnet,
+  Ruler,
+  ShieldAlert,
+} from 'lucide-react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import { useGuestStore } from '../../store/useGuestStore';
 import { cmToUnit, formatDimension } from '../../utils/units';
 import type {
   Chair,
@@ -44,6 +54,10 @@ export const VenueCanvas: React.FC = () => {
     setToolMode,
     setZoom,
     setPan,
+    toggleGrid,
+    toggleSnap,
+    toggleRulers,
+    toggleClearance,
     selectIds,
     toggleSelectId,
     clearSelection,
@@ -54,6 +68,11 @@ export const VenueCanvas: React.FC = () => {
     updateVenueObject,
     updateZone,
   } = useWorkspaceStore();
+
+  const guests = useGuestStore((s) => s.guests);
+  const families = useGuestStore((s) => s.families);
+  const guestMap = new Map(guests.map((g) => [g.id, g]));
+  const familyMap = new Map(families.map((f) => [f.id, f.name]));
 
   const scale = BASE_PX_PER_CM * zoom;
 
@@ -427,6 +446,19 @@ export const VenueCanvas: React.FC = () => {
     if (t.isHidden) return null;
     const isSelected = selectedIds.includes(t.id);
     const clearanceStroke = isSelected ? '#6366f1' : '#94a3b8';
+    const tChairs = chairs.filter((c) => c.tableId === t.id);
+    const assignedCount = tChairs.filter((c) => c.assignedGuestId).length;
+    const famNames = Array.from(
+      new Set(
+        tChairs
+          .map((c) => (c.assignedGuestId ? guestMap.get(c.assignedGuestId)?.familyId : null))
+          .filter((fid): fid is string => Boolean(fid))
+          .map((fid) => familyMap.get(fid) ?? '')
+          .filter(Boolean)
+      )
+    );
+    const famLabel =
+      famNames.length > 0 ? famNames.slice(0, 2).join(', ') + (famNames.length > 2 ? '…' : '') : '';
 
     return (
       <Group
@@ -543,10 +575,10 @@ export const VenueCanvas: React.FC = () => {
           />
         )}
 
-        {/* Table Name & Capacity Label */}
+        {/* Table Name, Capacity & Assigned Family Label */}
         <Text
           x={-t.widthCm / 2}
-          y={-12 / scale}
+          y={famLabel ? -18 / scale : -12 / scale}
           width={t.widthCm}
           align="center"
           text={`${t.name}${t.isLocked ? ' 🔒' : ''}`}
@@ -557,14 +589,27 @@ export const VenueCanvas: React.FC = () => {
         />
         <Text
           x={-t.widthCm / 2}
-          y={3 / scale}
+          y={famLabel ? -3 / scale : 3 / scale}
           width={t.widthCm}
           align="center"
-          text={`${t.capacity} seats`}
+          text={assignedCount > 0 ? `${assignedCount}/${t.capacity} seated` : `${t.capacity} seats`}
           fontSize={9 / scale}
           fill="#64748b"
           listening={false}
         />
+        {famLabel && (
+          <Text
+            x={-t.widthCm / 2 + 6}
+            y={11 / scale}
+            width={t.widthCm - 12}
+            align="center"
+            text={famLabel}
+            fontSize={8.5 / scale}
+            fontStyle="bold"
+            fill="#4338ca"
+            listening={false}
+          />
+        )}
       </Group>
     );
   };
@@ -635,6 +680,18 @@ export const VenueCanvas: React.FC = () => {
             radius={Math.min(c.widthCm, c.lengthCm) * 0.24}
             stroke="#0284c7"
             strokeWidth={1.6 / scale}
+            listening={false}
+          />
+        )}
+        {hasGuest && zoom >= 0.7 && (
+          <Text
+            x={-c.widthCm / 2 - 12}
+            y={c.lengthCm / 2 + 2}
+            width={c.widthCm + 24}
+            align="center"
+            text={guestMap.get(c.assignedGuestId!)?.fullName.split(' ')[0] ?? ''}
+            fontSize={7.5 / scale}
+            fill="#1e1b4b"
             listening={false}
           />
         )}
@@ -831,6 +888,76 @@ export const VenueCanvas: React.FC = () => {
           )}
         </Layer>
       </Stage>
+
+      {/* Floating Canvas Controls HUD */}
+      <div className="absolute bottom-3 left-8 z-20 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-lg shadow-md px-1.5 py-1 flex items-center gap-1">
+        <button
+          onClick={() => setZoom(zoom - 0.15)}
+          title="Zoom Out"
+          className="p-1.5 rounded hover:bg-slate-100 text-slate-600"
+        >
+          <ZoomOut className="w-3.5 h-3.5" />
+        </button>
+        <span className="text-[11px] font-mono w-11 text-center text-slate-700 font-medium">
+          {Math.round(zoom * 100)}%
+        </span>
+        <button
+          onClick={() => setZoom(zoom + 0.15)}
+          title="Zoom In"
+          className="p-1.5 rounded hover:bg-slate-100 text-slate-600"
+        >
+          <ZoomIn className="w-3.5 h-3.5" />
+        </button>
+        <button
+          onClick={() => {
+            const fitScale = Math.min(
+              (stageSize.width - 120) / (venue.widthCm * BASE_PX_PER_CM),
+              (stageSize.height - 100) / (venue.lengthCm * BASE_PX_PER_CM)
+            );
+            const z = Math.min(1.5, Math.max(0.3, fitScale));
+            setZoom(z);
+            setPan(
+              (stageSize.width - venue.widthCm * BASE_PX_PER_CM * z) / 2,
+              (stageSize.height - venue.lengthCm * BASE_PX_PER_CM * z) / 2
+            );
+          }}
+          title="Fit Venue to Screen"
+          className="p-1.5 rounded hover:bg-slate-100 text-slate-600"
+        >
+          <Maximize2 className="w-3.5 h-3.5" />
+        </button>
+
+        <div className="h-4 w-px bg-slate-200 mx-0.5" />
+
+        <button
+          onClick={toggleGrid}
+          title="Toggle Grid"
+          className={`p-1.5 rounded ${showGrid ? 'bg-indigo-50 text-indigo-700' : 'hover:bg-slate-100 text-slate-500'}`}
+        >
+          <Grid3X3 className="w-3.5 h-3.5" />
+        </button>
+        <button
+          onClick={toggleSnap}
+          title="Snap to Grid"
+          className={`p-1.5 rounded ${venue.snapToGrid ? 'bg-indigo-50 text-indigo-700' : 'hover:bg-slate-100 text-slate-500'}`}
+        >
+          <Magnet className="w-3.5 h-3.5" />
+        </button>
+        <button
+          onClick={toggleRulers}
+          title="Toggle Rulers"
+          className={`p-1.5 rounded ${showRulers ? 'bg-indigo-50 text-indigo-700' : 'hover:bg-slate-100 text-slate-500'}`}
+        >
+          <Ruler className="w-3.5 h-3.5" />
+        </button>
+        <button
+          onClick={toggleClearance}
+          title="Toggle Clearance Rings"
+          className={`p-1.5 rounded ${showClearance ? 'bg-indigo-50 text-indigo-700' : 'hover:bg-slate-100 text-slate-500'}`}
+        >
+          <ShieldAlert className="w-3.5 h-3.5" />
+        </button>
+      </div>
     </div>
   );
 };

@@ -14,8 +14,16 @@ import {
   Copy,
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import { useGuestStore } from '../../store/useGuestStore';
 import { cmToUnit, unitToCm } from '../../utils/units';
 import type { BoundaryType, ChairType, TableShape, UnitType } from '../../types/domain';
+
+const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="flex flex-col gap-1">
+    <label className="text-[11px] font-medium text-slate-500">{label}</label>
+    {children}
+  </div>
+);
 
 export const RightInspector: React.FC = () => {
   const {
@@ -26,6 +34,7 @@ export const RightInspector: React.FC = () => {
     objects,
     zones,
     selectedIds,
+    inspectorOpen,
     globalSettings,
     setUnit,
     updateVenueConfig,
@@ -36,6 +45,7 @@ export const RightInspector: React.FC = () => {
     saveTableAsPreset,
     resetTableChairs,
     updateChair,
+    assignGuestToChair,
     updateVenueObject,
     updateZone,
     toggleLockSelected,
@@ -59,15 +69,10 @@ export const RightInspector: React.FC = () => {
   const selectedObjects = objects.filter((o) => selectedIds.includes(o.id));
   const selectedZones = zones.filter((z) => selectedIds.includes(z.id));
 
-  const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-    <div className="flex flex-col gap-1">
-      <label className="text-[11px] font-medium text-slate-500">{label}</label>
-      {children}
-    </div>
-  );
-
   const inputCls =
-    'w-full px-2 py-1 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:border-indigo-500 text-slate-800';
+    'w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-indigo-500 text-slate-800';
+
+  if (!inspectorOpen) return null;
 
   // 1. No selection -> Venue & Global Settings
   if (selectedIds.length === 0) {
@@ -252,6 +257,14 @@ export const RightInspector: React.FC = () => {
                   onChange={(e) => updateSelectedTables({ color: e.target.value })}
                 />
               </Field>
+              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(selectedTables[0].stageFacingOnly)}
+                  onChange={(e) => updateSelectedTables({ stageFacingOnly: e.target.checked })}
+                />
+                Stage-Facing Half Chairs Only
+              </label>
             </div>
           )}
 
@@ -462,12 +475,63 @@ export const RightInspector: React.FC = () => {
             Wheelchair / Elderly Accessible
           </label>
 
+          <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(t.stageFacingOnly)}
+              onChange={(e) => updateTable(t.id, { stageFacingOnly: e.target.checked }, true)}
+            />
+            Stage-Facing Half Chairs Only
+          </label>
+
           <button
             onClick={() => resetTableChairs(t.id)}
             className="w-full py-1.5 px-2 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded text-xs font-medium"
           >
             Reset Chairs to Table Perimeter
           </button>
+
+          {/* Assigned Families & Guests */}
+          {(() => {
+            const gs = useGuestStore.getState();
+            const gMap = new Map(gs.guests.map((g) => [g.id, g]));
+            const fMap = new Map(gs.families.map((f) => [f.id, f.name]));
+            const tChairs = chairs.filter((c) => c.tableId === t.id);
+            const seated = tChairs
+              .map((c) => (c.assignedGuestId ? { chair: c, guest: gMap.get(c.assignedGuestId) } : null))
+              .filter((x): x is { chair: typeof tChairs[number]; guest: NonNullable<ReturnType<typeof gMap.get>> } => Boolean(x?.guest));
+            const famNames = Array.from(
+              new Set(seated.map((s) => (s.guest.familyId ? fMap.get(s.guest.familyId) : null)).filter(Boolean))
+            );
+            return (
+              <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                <div className="text-[11px] font-semibold text-slate-600">
+                  Assigned Guests ({seated.length}/{t.capacity})
+                </div>
+                {famNames.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {famNames.map((fn) => (
+                      <span key={fn} className="px-1.5 py-0.5 bg-indigo-50 text-indigo-700 rounded text-[10px] font-medium">
+                        {fn}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {seated.length === 0 ? (
+                  <div className="text-[11px] text-slate-400 italic">No guests assigned yet</div>
+                ) : (
+                  <div className="max-h-32 overflow-y-auto space-y-1 text-[11px]">
+                    {seated.map(({ chair, guest }) => (
+                      <div key={chair.id} className="flex justify-between text-slate-700 bg-slate-50 px-2 py-1 rounded">
+                        <span className="truncate">{guest.fullName}</span>
+                        <span className="text-slate-400 ml-2 shrink-0">{chair.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Save as Custom Preset */}
           <div className="pt-2 border-t border-slate-200 space-y-1.5">
@@ -596,9 +660,20 @@ export const RightInspector: React.FC = () => {
             />
             Accessible Seat
           </label>
-          <div className="p-2 bg-slate-50 rounded border border-slate-200 text-xs text-slate-600">
-            Assigned Guest: <span className="font-medium text-slate-800">{c.assignedGuestId ?? 'Unassigned'}</span>
-          </div>
+          <Field label="Assigned Guest">
+            <select
+              className={inputCls}
+              value={c.assignedGuestId ?? ''}
+              onChange={(e) => assignGuestToChair(c.id, e.target.value || null)}
+            >
+              <option value="">Unassigned</option>
+              {useGuestStore.getState().guests.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.fullName}
+                </option>
+              ))}
+            </select>
+          </Field>
         </div>
       </aside>
     );

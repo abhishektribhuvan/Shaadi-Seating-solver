@@ -64,6 +64,7 @@ export interface TablePreset {
   color: string;
   styleName: 'classic' | 'modern' | 'rustic' | 'royal';
   isAccessible: boolean;
+  stageFacingOnly?: boolean;
   customPolygon?: Point2D[];
 }
 
@@ -83,6 +84,7 @@ export interface DiningTable {
   color: string;
   styleName: 'classic' | 'modern' | 'rustic' | 'royal';
   isAccessible: boolean;
+  stageFacingOnly?: boolean;
   zoneId: string | null;
   isLocked: boolean;
   isHidden: boolean;
@@ -169,6 +171,75 @@ export interface ValidationWarning {
   severity: 'error' | 'warning';
   message: string;
   objectIds: string[];
+}
+
+export type AgeCategory = 'infant' | 'child' | 'teen' | 'adult' | 'elderly';
+export type RSVPStatus = 'confirmed' | 'pending' | 'declined';
+
+export interface Family {
+  id: string;
+  name: string;
+  parentFamilyId: string | null;
+  side: 'bride' | 'groom' | 'shared';
+  priority: number;
+}
+
+export interface GuestGroup {
+  id: string;
+  name: string;
+  groupType: string;
+}
+
+export interface Guest {
+  id: string;
+  fullName: string;
+  ageCategory: AgeCategory;
+  familyId: string | null;
+  subfamily?: string;
+  groupIds: string[];
+  rsvpStatus: RSVPStatus;
+  needsWheelchair: boolean;
+  needsElderlyComfort: boolean;
+  isVip: boolean;
+  preferredZoneId: string | null;
+  guardianGuestId: string | null;
+  notes: string;
+}
+
+export type RelationshipType =
+  | 'must_sit_together'
+  | 'prefer_together'
+  | 'must_nearby_tables'
+  | 'prefer_nearby_tables'
+  | 'must_separate'
+  | 'must_not_share_table'
+  | 'none';
+
+export interface GuestRelationship {
+  id: string;
+  sourceType: 'guest' | 'family' | 'group';
+  sourceId: string;
+  targetType: 'guest' | 'family' | 'group';
+  targetId: string;
+  relType: RelationshipType;
+  isHardConstraint: boolean;
+  weight: number;
+}
+
+export interface SeatingDiagnostic {
+  rule: string;
+  severity: 'error' | 'warning';
+  message: string;
+}
+
+export interface SeatingPlanSummary {
+  feasible: boolean;
+  satisfactionScore: number;
+  diagnostics: string[];
+  violations: SeatingDiagnostic[];
+  unassignedGuestIds: string[];
+  changedAssignments: number;
+  lastRunAt: string;
 }
 
 export type SelectableEntity = DiningTable | Chair | VenueObject | VenueZone | VenueBoundary;

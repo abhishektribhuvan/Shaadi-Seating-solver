@@ -1,26 +1,48 @@
 import React, { useState } from 'react';
 import {
   MousePointer2,
-  Hand,
   Building2,
   CircleDot,
   Armchair,
-  Sofa,
   Layers,
-  Users,
-  HeartHandshake,
   Flower2,
   Ruler,
-  ChevronRight,
-  ChevronDown,
+  X,
+  Hand,
+  Sparkles,
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 
+type RailCategory = 'venue' | 'tables' | 'chairs' | 'zones' | 'decor' | 'measure' | null;
+
 interface LeftSidebarProps {
-  onStatusToast: (msg: string) => void;
+  onOpenAutoArrange?: () => void;
 }
 
-export const LeftSidebar: React.FC<LeftSidebarProps> = ({ onStatusToast }) => {
+const CardBtn: React.FC<{
+  title: string;
+  subtitle?: string;
+  active?: boolean;
+  badge?: React.ReactNode;
+  onClick: () => void;
+}> = ({ title, subtitle, active, badge, onClick }) => (
+  <button
+    onClick={onClick}
+    className={`p-2.5 rounded-lg border text-left transition-all flex items-center gap-2.5 ${
+      active
+        ? 'bg-indigo-50 border-indigo-400 text-indigo-800 shadow-xs'
+        : 'bg-white border-slate-200 hover:border-indigo-300 hover:bg-slate-50/80 text-slate-700'
+    }`}
+  >
+    {badge && <div className="shrink-0">{badge}</div>}
+    <div className="min-w-0">
+      <div className="text-xs font-medium truncate">{title}</div>
+      {subtitle && <div className="text-[10px] text-slate-400 truncate">{subtitle}</div>}
+    </div>
+  </button>
+);
+
+export const LeftSidebar: React.FC<LeftSidebarProps> = ({ onOpenAutoArrange }) => {
   const {
     toolMode,
     setToolMode,
@@ -35,234 +57,331 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ onStatusToast }) => {
     showClearance,
   } = useWorkspaceStore();
 
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({
-    selection: true,
-    venue: true,
-    tables: true,
-    chairs: false,
-    furniture: false,
-    zones: false,
-    guests: false,
-    families: false,
-    decorations: false,
-    measurement: false,
-  });
+  const [activeDrawer, setActiveDrawer] = useState<RailCategory>('tables');
 
-  const toggle = (key: string) =>
-    setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
-
-  const Section: React.FC<{
-    id: string;
-    title: string;
-    icon: React.ReactNode;
-    children: React.ReactNode;
-  }> = ({ id, title, icon, children }) => (
-    <div className="border-b border-slate-200/80">
-      <button
-        onClick={() => toggle(id)}
-        className="w-full px-3 py-2 flex items-center justify-between text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-      >
-        <span className="flex items-center gap-2">
-          <span className="text-slate-500">{icon}</span>
-          {title}
-        </span>
-        {expanded[id] ? (
-          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-        ) : (
-          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-        )}
-      </button>
-      {expanded[id] && <div className="px-2.5 pb-2.5 pt-1 grid grid-cols-2 gap-1.5">{children}</div>}
-    </div>
-  );
-
-  const ToolBtn: React.FC<{
+  const railItems: {
+    id: Exclude<RailCategory, null>;
     label: string;
-    active?: boolean;
-    onClick: () => void;
-    fullWidth?: boolean;
-  }> = ({ label, active, onClick, fullWidth }) => (
-    <button
-      onClick={onClick}
-      className={`${fullWidth ? 'col-span-2' : ''} px-2 py-1.5 rounded border text-[11px] font-medium text-left truncate transition-all ${
-        active
-          ? 'bg-indigo-50 border-indigo-400 text-indigo-700'
-          : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-      }`}
-    >
-      {label}
-    </button>
-  );
+    icon: React.ReactNode;
+  }[] = [
+    { id: 'venue', label: 'Venue', icon: <Building2 className="w-5 h-5" /> },
+    { id: 'tables', label: 'Tables', icon: <CircleDot className="w-5 h-5" /> },
+    { id: 'chairs', label: 'Chairs', icon: <Armchair className="w-5 h-5" /> },
+    { id: 'zones', label: 'Zones', icon: <Layers className="w-5 h-5" /> },
+    { id: 'decor', label: 'Decor', icon: <Flower2 className="w-5 h-5" /> },
+    { id: 'measure', label: 'Tools', icon: <Ruler className="w-5 h-5" /> },
+  ];
 
   return (
-    <aside className="w-60 bg-white border-r border-slate-200 flex flex-col shrink-0 overflow-y-auto z-20">
-      <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/60">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-          Design Palette
-        </span>
-      </div>
+    <div className="flex shrink-0 z-20 h-full">
+      {/* Sleek 64px Icon Rail */}
+      <nav className="w-16 bg-white border-r border-slate-200 flex flex-col items-center py-2.5 gap-1.5">
+        <button
+          onClick={() => {
+            setToolMode('select');
+          }}
+          className={`w-12 py-2 rounded-lg flex flex-col items-center gap-1 transition-colors ${
+            toolMode === 'select' && activeDrawer === null
+              ? 'bg-indigo-50 text-indigo-700'
+              : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+          }`}
+          title="Select & Move"
+        >
+          <MousePointer2 className="w-5 h-5" />
+          <span className="text-[10px] font-medium">Select</span>
+        </button>
 
-      {/* 1. Selection tools */}
-      <Section id="selection" title="1. Selection Tools" icon={<MousePointer2 className="w-3.5 h-3.5" />}>
-        <ToolBtn
-          label="Select / Move"
-          active={toolMode === 'select'}
-          onClick={() => setToolMode('select')}
-        />
-        <ToolBtn
-          label="Pan Canvas"
-          active={toolMode === 'pan'}
-          onClick={() => setToolMode('pan')}
-        />
-      </Section>
+        <div className="w-8 h-px bg-slate-200 my-0.5" />
 
-      {/* 2. Venue tools */}
-      <Section id="venue" title="2. Venue Tools" icon={<Building2 className="w-3.5 h-3.5" />}>
-        <ToolBtn
-          label="Draw Usable Area"
-          active={toolMode === 'draw_usable'}
-          onClick={() => setToolMode(toolMode === 'draw_usable' ? 'select' : 'draw_usable')}
-        />
-        <ToolBtn
-          label="Draw Restricted"
-          active={toolMode === 'draw_restricted'}
-          onClick={() => setToolMode(toolMode === 'draw_restricted' ? 'select' : 'draw_restricted')}
-        />
-        <ToolBtn
-          label="Draw Walkway"
-          active={toolMode === 'draw_walkway'}
-          onClick={() => setToolMode(toolMode === 'draw_walkway' ? 'select' : 'draw_walkway')}
-        />
-        <ToolBtn label="+ Stage / Mandap" onClick={() => addVenueObject('stage', 'Stage')} />
-        <ToolBtn label="+ Dance Floor" onClick={() => addVenueObject('dance_floor', 'Dance Floor')} />
-        <ToolBtn label="+ Internal Wall" onClick={() => addVenueObject('wall', 'Internal Wall')} />
-        <ToolBtn label="+ Pillar" onClick={() => addVenueObject('pillar', 'Pillar')} />
-        <ToolBtn label="+ Entrance" onClick={() => addVenueObject('entrance', 'Entrance')} />
-        <ToolBtn label="+ Exit" onClick={() => addVenueObject('exit', 'Exit')} />
-        <ToolBtn label="+ Emergency Path" onClick={() => addVenueObject('emergency_path', 'Emergency Path')} />
-        <ToolBtn label="+ Food Counter" onClick={() => addVenueObject('food_counter', 'Food Counter')} />
-        <ToolBtn label="+ Buffet Area" onClick={() => addVenueObject('buffet', 'Buffet Area')} />
-        <ToolBtn label="+ Washroom" onClick={() => addVenueObject('washroom', 'Washroom')} />
-      </Section>
+        {railItems.map((item) => {
+          const isOpen = activeDrawer === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveDrawer(isOpen ? null : item.id)}
+              className={`w-12 py-2 rounded-lg flex flex-col items-center gap-1 transition-colors ${
+                isOpen
+                  ? 'bg-indigo-50 text-indigo-700 font-semibold'
+                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+              }`}
+            >
+              {item.icon}
+              <span className="text-[10px] font-medium">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
-      {/* 3. Tables */}
-      <Section id="tables" title="3. Tables" icon={<CircleDot className="w-3.5 h-3.5" />}>
-        <ToolBtn label="Round (4 seats)" onClick={() => addTablePreset('round', 4)} />
-        <ToolBtn label="Round (6 seats)" onClick={() => addTablePreset('round', 6)} />
-        <ToolBtn label="Round (8 seats)" onClick={() => addTablePreset('round', 8)} />
-        <ToolBtn label="Round (10 seats)" onClick={() => addTablePreset('round', 10)} />
-        <ToolBtn label="Round (12 seats)" onClick={() => addTablePreset('round', 12)} />
-        <ToolBtn label="Square (4 seats)" onClick={() => addTablePreset('square', 4)} />
-        <ToolBtn label="Rect (6 seats)" onClick={() => addTablePreset('rectangle', 6)} />
-        <ToolBtn label="Rect (8 seats)" onClick={() => addTablePreset('rectangle', 8)} />
-        <ToolBtn label="Rect (10 seats)" onClick={() => addTablePreset('rectangle', 10)} />
-        <ToolBtn label="Oval (8 seats)" onClick={() => addTablePreset('oval', 8)} />
-        <ToolBtn
-          fullWidth
-          label="Draw Custom Polygon Table"
-          active={toolMode === 'draw_table_polygon'}
-          onClick={() =>
-            setToolMode(toolMode === 'draw_table_polygon' ? 'select' : 'draw_table_polygon')
-          }
-        />
-        {customPresets.length > 0 && (
-          <div className="col-span-2 pt-1.5 mt-1 border-t border-slate-100 space-y-1">
-            <div className="text-[10px] font-semibold uppercase text-slate-400">Saved Presets</div>
-            {customPresets.map((p) => (
-              <div key={p.id} className="flex items-center gap-1">
-                <button
-                  onClick={() => addTableFromPreset(p.id)}
-                  className="flex-1 px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-[11px] text-left truncate text-slate-700"
-                >
-                  + {p.name}
-                </button>
-                <button
-                  onClick={() => deletePreset(p.id)}
-                  title="Remove preset"
-                  className="px-1.5 py-1 text-[10px] text-slate-400 hover:text-red-600"
-                >
-                  ×
-                </button>
-              </div>
-            ))}
+      {/* Airy Flyout Drawer */}
+      {activeDrawer && (
+        <aside className="w-64 bg-slate-50/70 border-r border-slate-200 flex flex-col h-full overflow-y-auto">
+          <div className="px-3.5 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between sticky top-0 z-10">
+            <span className="text-xs font-semibold text-slate-800 capitalize">
+              {activeDrawer === 'measure' ? 'Measure & View' : `${activeDrawer} Library`}
+            </span>
+            <button
+              onClick={() => setActiveDrawer(null)}
+              className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              title="Collapse panel"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
-        )}
-      </Section>
 
-      {/* 4. Chairs */}
-      <Section id="chairs" title="4. Chairs" icon={<Armchair className="w-3.5 h-3.5" />}>
-        <ToolBtn label="+ Standard Chair" onClick={() => addStandaloneChair('standard')} />
-        <ToolBtn label="+ Armchair" onClick={() => addStandaloneChair('armchair')} />
-        <ToolBtn label="+ Wheelchair Space" onClick={() => addStandaloneChair('wheelchair')} />
-        <ToolBtn label="+ Bench" onClick={() => addStandaloneChair('bench')} />
-        <ToolBtn label="+ Sofa Seating" onClick={() => addStandaloneChair('sofa')} />
-      </Section>
+          <div className="p-3 space-y-4">
+            {activeDrawer === 'venue' && (
+              <>
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Areas & Boundaries
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    <CardBtn
+                      title="Draw Usable Area"
+                      subtitle="Where tables can be placed"
+                      active={toolMode === 'draw_usable'}
+                      onClick={() =>
+                        setToolMode(toolMode === 'draw_usable' ? 'select' : 'draw_usable')
+                      }
+                    />
+                    <CardBtn
+                      title="Draw Walkway / Aisle"
+                      subtitle="Keep clear for guests & staff"
+                      active={toolMode === 'draw_walkway'}
+                      onClick={() =>
+                        setToolMode(toolMode === 'draw_walkway' ? 'select' : 'draw_walkway')
+                      }
+                    />
+                    <CardBtn
+                      title="Draw Restricted Area"
+                      subtitle="No seating permitted"
+                      active={toolMode === 'draw_restricted'}
+                      onClick={() =>
+                        setToolMode(toolMode === 'draw_restricted' ? 'select' : 'draw_restricted')
+                      }
+                    />
+                  </div>
+                </div>
 
-      {/* 5. Furniture */}
-      <Section id="furniture" title="5. Furniture" icon={<Sofa className="w-3.5 h-3.5" />}>
-        <ToolBtn label="+ Gift Table" onClick={() => addVenueObject('furniture', 'Gift Table')} />
-        <ToolBtn label="+ Cake / Sweets" onClick={() => addVenueObject('furniture', 'Cake Table')} />
-        <ToolBtn label="+ DJ Booth" onClick={() => addVenueObject('furniture', 'DJ Booth')} />
-        <ToolBtn label="+ Lounge Pod" onClick={() => addVenueObject('furniture', 'Lounge Pod')} />
-      </Section>
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Architecture & Catering
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <CardBtn title="Stage" onClick={() => addVenueObject('stage', 'Stage')} />
+                    <CardBtn title="Dance Floor" onClick={() => addVenueObject('dance_floor', 'Dance Floor')} />
+                    <CardBtn title="Wall" onClick={() => addVenueObject('wall', 'Internal Wall')} />
+                    <CardBtn title="Pillar" onClick={() => addVenueObject('pillar', 'Pillar')} />
+                    <CardBtn title="Entrance" onClick={() => addVenueObject('entrance', 'Entrance')} />
+                    <CardBtn title="Exit" onClick={() => addVenueObject('exit', 'Exit')} />
+                    <CardBtn title="Buffet" onClick={() => addVenueObject('buffet', 'Buffet Area')} />
+                    <CardBtn title="Food Stall" onClick={() => addVenueObject('food_counter', 'Food Counter')} />
+                    <CardBtn title="Emergency" onClick={() => addVenueObject('emergency_path', 'Emergency Path')} />
+                    <CardBtn title="Washroom" onClick={() => addVenueObject('washroom', 'Washroom')} />
+                  </div>
+                </div>
+              </>
+            )}
 
-      {/* 6. Seating zones */}
-      <Section id="zones" title="6. Seating Zones" icon={<Layers className="w-3.5 h-3.5" />}>
-        <ToolBtn label="+ VIP Zone" onClick={() => addZone('vip', 'VIP Zone')} />
-        <ToolBtn label="+ Family Zone" onClick={() => addZone('family', 'Family Zone')} />
-        <ToolBtn label="+ Friends Zone" onClick={() => addZone('friends', 'Friends Zone')} />
-        <ToolBtn label="+ Elderly Zone" onClick={() => addZone('elderly', 'Elderly Comfort')} />
-      </Section>
+            {activeDrawer === 'tables' && (
+              <>
+                {onOpenAutoArrange && (
+                  <button
+                    onClick={onOpenAutoArrange}
+                    className="w-full p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:bg-indigo-100/80 text-indigo-800 text-xs font-medium flex items-center gap-2 transition-colors"
+                  >
+                    <Sparkles className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <div className="text-left">
+                      <div>Auto-Fill Tables</div>
+                      <div className="text-[10px] text-indigo-600/80 font-normal">
+                        Let the engine place tables for you
+                      </div>
+                    </div>
+                  </button>
+                )}
 
-      {/* 7. Guest management */}
-      <Section id="guests" title="7. Guest Management" icon={<Users className="w-3.5 h-3.5" />}>
-        <ToolBtn
-          fullWidth
-          label="Open Guest Directory (Milestone 4)"
-          onClick={() => onStatusToast('Guest Management Drawer scheduled for Milestone 4')}
-        />
-      </Section>
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Round Tables
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {[4, 6, 8, 10, 12].map((cap) => (
+                      <CardBtn
+                        key={`rnd_${cap}`}
+                        title={`${cap} Seats`}
+                        subtitle="Round"
+                        badge={<span className="w-4 h-4 rounded-full border-2 border-slate-500 block" />}
+                        onClick={() => addTablePreset('round', cap)}
+                      />
+                    ))}
+                  </div>
+                </div>
 
-      {/* 8. Families & groups */}
-      <Section id="families" title="8. Families & Groups" icon={<HeartHandshake className="w-3.5 h-3.5" />}>
-        <ToolBtn
-          fullWidth
-          label="Manage Families & Rules (Milestone 4)"
-          onClick={() => onStatusToast('Families & Relationship Graph scheduled for Milestone 4')}
-        />
-      </Section>
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Rectangular, Square & Oval
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <CardBtn
+                      title="4 Seats"
+                      subtitle="Square"
+                      badge={<span className="w-3.5 h-3.5 rounded-xs border-2 border-slate-500 block" />}
+                      onClick={() => addTablePreset('square', 4)}
+                    />
+                    <CardBtn
+                      title="6 Seats"
+                      subtitle="Rect"
+                      badge={<span className="w-4 h-3 rounded-xs border-2 border-slate-500 block" />}
+                      onClick={() => addTablePreset('rectangle', 6)}
+                    />
+                    <CardBtn
+                      title="8 Seats"
+                      subtitle="Rect"
+                      badge={<span className="w-4 h-3 rounded-xs border-2 border-slate-500 block" />}
+                      onClick={() => addTablePreset('rectangle', 8)}
+                    />
+                    <CardBtn
+                      title="10 Seats"
+                      subtitle="Rect"
+                      badge={<span className="w-4 h-3 rounded-xs border-2 border-slate-500 block" />}
+                      onClick={() => addTablePreset('rectangle', 10)}
+                    />
+                    <CardBtn
+                      title="8 Seats"
+                      subtitle="Oval"
+                      badge={<span className="w-4 h-3 rounded-full border-2 border-slate-500 block" />}
+                      onClick={() => addTablePreset('oval', 8)}
+                    />
+                    <CardBtn
+                      title="Custom"
+                      subtitle="Draw Poly"
+                      active={toolMode === 'draw_table_polygon'}
+                      onClick={() =>
+                        setToolMode(
+                          toolMode === 'draw_table_polygon' ? 'select' : 'draw_table_polygon'
+                        )
+                      }
+                    />
+                  </div>
+                </div>
 
-      {/* 9. Decorations */}
-      <Section id="decorations" title="9. Decorations" icon={<Flower2 className="w-3.5 h-3.5" />}>
-        <ToolBtn label="+ Floral Arch" onClick={() => addVenueObject('decoration', 'Floral Arch')} />
-        <ToolBtn label="+ Photo Booth" onClick={() => addVenueObject('decoration', 'Photo Booth')} />
-        <ToolBtn label="+ Rangoli / Center" onClick={() => addVenueObject('decoration', 'Rangoli')} />
-        <ToolBtn label="+ Welcome Stand" onClick={() => addVenueObject('decoration', 'Welcome Stand')} />
-      </Section>
+                {customPresets.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Saved Presets
+                    </div>
+                    <div className="space-y-1">
+                      {customPresets.map((p) => (
+                        <div key={p.id} className="flex items-center gap-1">
+                          <button
+                            onClick={() => addTableFromPreset(p.id)}
+                            className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 text-xs text-left truncate text-slate-700"
+                          >
+                            + {p.name}
+                          </button>
+                          <button
+                            onClick={() => deletePreset(p.id)}
+                            className="p-1.5 text-slate-400 hover:text-red-600 text-xs"
+                            title="Delete preset"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
 
-      {/* 10. Measurement tools */}
-      <Section id="measurement" title="10. Measurement Tools" icon={<Ruler className="w-3.5 h-3.5" />}>
-        <ToolBtn
-          label="Measure Distance"
-          active={toolMode === 'measure'}
-          onClick={() => setToolMode(toolMode === 'measure' ? 'select' : 'measure')}
-        />
-        <ToolBtn
-          label={showClearance ? 'Hide Clearances' : 'Show Clearances'}
-          active={showClearance}
-          onClick={toggleClearance}
-        />
-      </Section>
+            {activeDrawer === 'chairs' && (
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Individual Seating
+                </div>
+                <div className="grid grid-cols-1 gap-1.5">
+                  <CardBtn title="Standard Chair" subtitle="45 × 45 cm" onClick={() => addStandaloneChair('standard')} />
+                  <CardBtn title="Armchair" subtitle="VIP / Head Table" onClick={() => addStandaloneChair('armchair')} />
+                  <CardBtn title="Wheelchair Space" subtitle="Accessible slot" onClick={() => addStandaloneChair('wheelchair')} />
+                  <CardBtn title="Banquet Bench" subtitle="Multi-seat bench" onClick={() => addStandaloneChair('bench')} />
+                  <CardBtn title="Lounge Sofa" subtitle="Lounge seating" onClick={() => addStandaloneChair('sofa')} />
+                </div>
+              </div>
+            )}
 
-      {/* Quick Tip Footer */}
-      <div className="mt-auto p-3 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 space-y-1">
-        <div className="flex items-center gap-1.5 font-medium text-slate-600">
-          <Hand className="w-3 h-3" />
-          <span>Shortcuts</span>
-        </div>
-        <p>Scroll: Zoom • Space+Drag: Pan</p>
-        <p>Shift+Click: Multi-select • Del: Remove</p>
-      </div>
-    </aside>
+            {activeDrawer === 'zones' && (
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Seating Zones
+                </div>
+                <div className="grid grid-cols-1 gap-1.5">
+                  <CardBtn title="VIP Zone" subtitle="Close to stage/mandap" onClick={() => addZone('vip', 'VIP Zone')} />
+                  <CardBtn title="Family Zone" subtitle="Bride & Groom families" onClick={() => addZone('family', 'Family Zone')} />
+                  <CardBtn title="Friends Zone" subtitle="Social & college groups" onClick={() => addZone('friends', 'Friends Zone')} />
+                  <CardBtn title="Elderly Comfort" subtitle="Quiet & easy access" onClick={() => addZone('elderly', 'Elderly Comfort')} />
+                </div>
+              </div>
+            )}
+
+            {activeDrawer === 'decor' && (
+              <>
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Event Furniture
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <CardBtn title="Gift Table" onClick={() => addVenueObject('furniture', 'Gift Table')} />
+                    <CardBtn title="Cake Table" onClick={() => addVenueObject('furniture', 'Cake Table')} />
+                    <CardBtn title="DJ Booth" onClick={() => addVenueObject('furniture', 'DJ Booth')} />
+                    <CardBtn title="Lounge Pod" onClick={() => addVenueObject('furniture', 'Lounge Pod')} />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Decorations
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <CardBtn title="Floral Arch" onClick={() => addVenueObject('decoration', 'Floral Arch')} />
+                    <CardBtn title="Photo Booth" onClick={() => addVenueObject('decoration', 'Photo Booth')} />
+                    <CardBtn title="Rangoli" onClick={() => addVenueObject('decoration', 'Rangoli')} />
+                    <CardBtn title="Welcome" onClick={() => addVenueObject('decoration', 'Welcome Stand')} />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeDrawer === 'measure' && (
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Canvas & Measurement
+                </div>
+                <div className="grid grid-cols-1 gap-1.5">
+                  <CardBtn
+                    title="Pan Canvas"
+                    subtitle="Or hold Space + Drag"
+                    badge={<Hand className="w-4 h-4 text-slate-500" />}
+                    active={toolMode === 'pan'}
+                    onClick={() => setToolMode(toolMode === 'pan' ? 'select' : 'pan')}
+                  />
+                  <CardBtn
+                    title="Measure Distance"
+                    subtitle="Click & drag between two points"
+                    badge={<Ruler className="w-4 h-4 text-slate-500" />}
+                    active={toolMode === 'measure'}
+                    onClick={() => setToolMode(toolMode === 'measure' ? 'select' : 'measure')}
+                  />
+                  <CardBtn
+                    title={showClearance ? 'Hide Clearance Rings' : 'Show Clearance Rings'}
+                    subtitle="Visualizes chair & walkway buffer"
+                    active={showClearance}
+                    onClick={toggleClearance}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+      )}
+    </div>
   );
 };

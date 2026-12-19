@@ -42,6 +42,8 @@ interface WorkspaceState {
   globalSettings: GlobalSettings;
 
   // Tool & Viewport
+  activeTab: 'layout' | 'guests' | 'seating';
+  inspectorOpen: boolean;
   toolMode: ToolMode;
   zoom: number;
   panX: number;
@@ -61,6 +63,8 @@ interface WorkspaceState {
   lastSavedAt: string | null;
 
   // Actions
+  setActiveTab: (tab: 'layout' | 'guests' | 'seating') => void;
+  toggleInspector: () => void;
   setToolMode: (mode: ToolMode) => void;
   setZoom: (zoom: number) => void;
   setPan: (x: number, y: number) => void;
@@ -102,6 +106,11 @@ interface WorkspaceState {
 
   // Chairs, Objects, Zones
   updateChair: (id: string, patch: Partial<Chair>) => void;
+  applyArrangedTables: (tables: DiningTable[]) => void;
+  applyChairAssignments: (chairs: Chair[]) => void;
+  applyOptimizedLayout: (tables: DiningTable[], chairs: Chair[]) => void;
+  swapChairGuests: (chairAId: string, chairBId: string) => void;
+  assignGuestToChair: (chairId: string, guestId: string | null) => void;
   addStandaloneChair: (chairType: ChairType, xCm?: number, yCm?: number) => void;
   addVenueObject: (objectType: VenueObjectType, name: string, xCm?: number, yCm?: number) => void;
   updateVenueObject: (id: string, patch: Partial<VenueObject>) => void;
@@ -123,9 +132,15 @@ interface WorkspaceState {
   redo: () => void;
   saveToLocal: () => void;
   resetVenue: () => void;
+  resetEmptyTemplate: () => void;
 }
 
 const uid = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
+
+function getStagePos(objects: VenueObject[], venue: VenueConfig): Point2D {
+  const stage = objects.find((o) => !o.isHidden && o.objectType === 'stage');
+  return stage ? { x: stage.xCm, y: stage.yCm } : { x: venue.widthCm / 2, y: 120 };
+}
 
 function loadSavedPresets(): TablePreset[] {
   try {
@@ -432,6 +447,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     defaultChairColor: '#e2e8f0',
   },
 
+  activeTab: 'layout',
+  inspectorOpen: true,
   toolMode: 'select',
   zoom: 1,
   panX: 80,
@@ -445,6 +462,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   future: [],
   lastSavedAt: null,
 
+  setActiveTab: (activeTab) => set({ activeTab }),
+  toggleInspector: () => set((s) => ({ inspectorOpen: !s.inspectorOpen })),
   setToolMode: (toolMode) => set({ toolMode }),
   setZoom: (zoom) => set({ zoom: Math.min(3.5, Math.max(0.25, zoom)) }),
   setPan: (panX, panY) => set({ panX, panY }),
@@ -538,7 +557,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         newTable,
         [],
         'standard',
-        s.globalSettings.defaultChairColor
+        s.globalSettings.defaultChairColor,
+        getStagePos(s.objects, s.venue)
       );
       return {
         past: [...s.past.slice(-29), snapshotOf(s)],
@@ -580,7 +600,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         newTable,
         [],
         'standard',
-        s.globalSettings.defaultChairColor
+        s.globalSettings.defaultChairColor,
+        getStagePos(s.objects, s.venue)
       );
       return {
         past: [...s.past.slice(-29), snapshotOf(s)],
@@ -623,7 +644,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         newTable,
         [],
         'standard',
-        s.globalSettings.defaultChairColor
+        s.globalSettings.defaultChairColor,
+        getStagePos(s.objects, s.venue)
       );
       return {
         past: [...s.past.slice(-29), snapshotOf(s)],
@@ -685,7 +707,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           updatedTable,
           oldChairs,
           'standard',
-          s.globalSettings.defaultChairColor
+          s.globalSettings.defaultChairColor,
+          getStagePos(s.objects, s.venue)
         );
         // Preserve manually adjusted chairs if only position/rotation changed and count matches
         const isOnlyMove =
@@ -730,11 +753,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const nextTables = s.tables.map((t) => (targetIds.has(t.id) ? { ...t, ...patch } : t));
       let nextChairs = [...s.chairs];
 
+      const stagePos = getStagePos(s.objects, s.venue);
       for (const t of nextTables) {
         if (targetIds.has(t.id)) {
           const oldChairs = nextChairs.filter((c) => c.tableId === t.id);
           const otherChairs = nextChairs.filter((c) => c.tableId !== t.id);
-          nextChairs = [...otherChairs, ...generateChairsForTable(t, oldChairs)];
+          nextChairs = [
+            ...otherChairs,
+            ...generateChairsForTable(t, oldChairs, 'standard', s.globalSettings.defaultChairColor, stagePos),
+          ];
         }
       }
 
@@ -756,7 +783,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         t,
         oldChairs,
         'standard',
-        s.globalSettings.defaultChairColor
+        s.globalSettings.defaultChairColor,
+        getStagePos(s.objects, s.venue)
       );
       return {
         past: [...s.past.slice(-29), snapshotOf(s)],
@@ -781,6 +809,69 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
             }
           : c
       ),
+    })),
+
+  applyArrangedTables: (arrangedTables) =>
+    set((s) => {
+      const nextChairs: Chair[] = [];
+      const stagePos = getStagePos(s.objects, s.venue);
+      for (const t of arrangedTables) {
+        const oldChairs = s.chairs.filter((c) => c.tableId === t.id);
+        nextChairs.push(
+          ...generateChairsForTable(t, oldChairs, 'standard', s.globalSettings.defaultChairColor, stagePos)
+        );
+      }
+      return {
+        past: [...s.past.slice(-29), snapshotOf(s)],
+        future: [],
+        tables: arrangedTables,
+        chairs: nextChairs,
+        selectedIds: [],
+      };
+    }),
+
+  applyChairAssignments: (updatedChairs) =>
+    set((s) => ({
+      past: [...s.past.slice(-29), snapshotOf(s)],
+      future: [],
+      chairs: updatedChairs,
+    })),
+
+  applyOptimizedLayout: (updatedTables, updatedChairs) =>
+    set((s) => ({
+      past: [...s.past.slice(-29), snapshotOf(s)],
+      future: [],
+      tables: updatedTables,
+      chairs: updatedChairs,
+    })),
+
+  swapChairGuests: (chairAId, chairBId) =>
+    set((s) => {
+      const ca = s.chairs.find((c) => c.id === chairAId);
+      const cb = s.chairs.find((c) => c.id === chairBId);
+      if (!ca || !cb || ca.isLocked || cb.isLocked) return s;
+      const gA = ca.assignedGuestId;
+      const gB = cb.assignedGuestId;
+      return {
+        past: [...s.past.slice(-29), snapshotOf(s)],
+        future: [],
+        chairs: s.chairs.map((c) => {
+          if (c.id === chairAId) return { ...c, assignedGuestId: gB };
+          if (c.id === chairBId) return { ...c, assignedGuestId: gA };
+          return c;
+        }),
+      };
+    }),
+
+  assignGuestToChair: (chairId, guestId) =>
+    set((s) => ({
+      past: [...s.past.slice(-29), snapshotOf(s)],
+      future: [],
+      chairs: s.chairs.map((c) => {
+        if (c.id === chairId) return { ...c, assignedGuestId: guestId };
+        if (guestId && c.assignedGuestId === guestId) return { ...c, assignedGuestId: null };
+        return c;
+      }),
     })),
 
   addStandaloneChair: (chairType, xCm, yCm) =>
@@ -842,11 +933,30 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }),
 
   updateVenueObject: (id, patch) =>
-    set((s) => ({
-      past: [...s.past.slice(-29), snapshotOf(s)],
-      future: [],
-      objects: s.objects.map((o) => (o.id === id ? { ...o, ...patch } : o)),
-    })),
+    set((s) => {
+      const nextObjects = s.objects.map((o) => (o.id === id ? { ...o, ...patch } : o));
+      const movedObj = nextObjects.find((o) => o.id === id);
+      let nextChairs = s.chairs;
+      if (movedObj?.objectType === 'stage') {
+        const stagePos = getStagePos(nextObjects, s.venue);
+        for (const t of s.tables) {
+          if (t.stageFacingOnly) {
+            const oldChairs = nextChairs.filter((c) => c.tableId === t.id);
+            const otherChairs = nextChairs.filter((c) => c.tableId !== t.id);
+            nextChairs = [
+              ...otherChairs,
+              ...generateChairsForTable(t, oldChairs, 'standard', s.globalSettings.defaultChairColor, stagePos),
+            ];
+          }
+        }
+      }
+      return {
+        past: [...s.past.slice(-29), snapshotOf(s)],
+        future: [],
+        objects: nextObjects,
+        chairs: nextChairs,
+      };
+    }),
 
   addZone: (zoneType, name) =>
     set((s) => {
@@ -1122,6 +1232,79 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         ...fresh,
         past: [...s.past.slice(-29), snapshotOf(s)],
         future: [],
+        selectedIds: [],
+      };
+    }),
+
+  resetEmptyTemplate: () =>
+    set((s) => {
+      const venue: VenueConfig = {
+        name: 'New Empty Venue',
+        widthCm: 2438.4,
+        lengthCm: 1828.8,
+        unit: s.venue.unit,
+        gridSpacingCm: s.venue.gridSpacingCm,
+        snapToGrid: true,
+      };
+      const boundaries: VenueBoundary[] = [
+        {
+          id: 'bnd_usable_empty',
+          kind: 'boundary',
+          boundaryType: 'usable',
+          label: 'Usable Seating Area',
+          points: [
+            { x: 120, y: 320 },
+            { x: 2318.4, y: 320 },
+            { x: 2318.4, y: 1700 },
+            { x: 120, y: 1700 },
+          ],
+          isLocked: false,
+          isHidden: false,
+        },
+      ];
+      const zones: VenueZone[] = [
+        {
+          id: 'zone_vip',
+          kind: 'zone',
+          name: 'VIP Area',
+          zoneType: 'vip',
+          xCm: 1219.2,
+          yCm: 540,
+          widthCm: 1600,
+          lengthCm: 380,
+          color: '#fef3c7',
+          isLocked: false,
+          isHidden: false,
+        },
+      ];
+      const objects: VenueObject[] = [
+        {
+          id: 'obj_stage',
+          kind: 'venue_object',
+          objectType: 'stage',
+          name: 'Main Stage',
+          xCm: 1219.2,
+          yCm: 160,
+          widthCm: 731.5,
+          lengthCm: 220,
+          rotationDeg: 0,
+          shape: 'rectangle',
+          color: '#fde68a',
+          strokeColor: '#d97706',
+          isObstacle: true,
+          isLocked: false,
+          isHidden: false,
+        },
+      ];
+      return {
+        past: [...s.past.slice(-29), snapshotOf(s)],
+        future: [],
+        venue,
+        boundaries,
+        zones,
+        objects,
+        tables: [],
+        chairs: [],
         selectedIds: [],
       };
     }),

@@ -1,0 +1,151 @@
+Full Name,Family,Main Family,Side,Age,RSVP,Wheelchair,VIP,Group,Guardian,Constraint,Notes
+Ramesh Sharma,Sharma Elders,Sharma Main Family,bride,elderly,confirmed,yes,vip,VIP Relatives,,must_sit_together:Kamla Sharma,Wheelchair near Mandap
+Kamla Sharma,Sharma Elders,Sharma Main Family,bride,elderly,confirmed,no,vip,VIP Relatives,,must_sit_together:Ramesh Sharma,With spouse
+Rajesh Sharma,Sharma Core,Sharma Main Family,bride,adult,confirmed,no,vip,VIP Relatives,,must_sit_together:Sunita Sharma;must_nearby_tables:Verma Main Family,Bride father
+Sunita Sharma,Sharma Core,Sharma Main Family,bride,adult,confirmed,no,vip,VIP Relatives,,must_sit_together:Rajesh Sharma,Bride mother
+Ananya Sharma,Sharma Core,Sharma Main Family,bride,adult,confirmed,no,vip,VIP Relatives,,,Bride
+Vikram Sharma,Sharma Core,Sharma Main Family,bride,adult,confirmed,no,vip,VIP Relatives,,must_sit_together:Neha Sharma,Bride brother
+Neha Sharma,Sharma Core,Sharma Main Family,bride,adult,confirmed,no,vip,VIP Relatives,,must_sit_together:Vikram Sharma,Sister-in-law
+Aarav Sharma,Sharma Core,Sharma Main Family,bride,child,confirmed,no,no,,Neha Sharma,,Child with Neha
+Diya Sharma,Sharma Core,Sharma Main Family,bride,child,confirmed,no,no,,Neha Sharma,,Child with Neha
+Suresh Sharma,Sharma Uncle,Sharma Main Family,bride,adult,confirmed,no,vip,VIP Relatives,,,Paternal uncle
+Meena Sharma,Sharma Uncle,Sharma Main Family,bride,adult,confirmed,no,vip,VIP Relatives,,must_sit_together:Suresh Sharma,Paternal aunt
+Karan Sharma,Sharma Uncle,Sharma Main Family,bride,teen,confirmed,no,no,,,prefer_together:Sharma Uncle,Cousin
+Pooja Sharma,Sharma Uncle,Sharma Main Family,bride,adult,confirmed,no,no,,,,Cousin
+Harish Sharma,Sharma Elders,Sharma Main Family,bride,elderly,confirmed,no,vip,VIP Relatives,,,Granduncle
+Lata Sharma,Sharma Elders,Sharma Main Family,bride,elderly,confirmed,yes,vip,VIP Relatives,,must_sit_together:Harish Sharma,Wheelchair comfort
+Ritu Sharma,Sharma Core,Sharma Main Family,bride,adult,confirmed,no,no,,,,Bride sister
+Mahesh Verma,Verma Elders,Verma Main Family,groom,elderly,confirmed,no,vip,VIP Relatives,,must_sit_together:Shanta Verma,Groom grandfather
+Shanta Verma,Verma Elders,Verma Main Family,groom,elderly,confirmed,yes,vip,VIP Relatives,,must_sit_together:Mahesh Verma,Wheelchair
+Suresh Verma,Verma Core,Verma Main Family,groom,adult,confirmed,no,vip,VIP Relatives,,must_sit_together:Anita Verma,Groom father
+Anita Verma,Verma Core,Verma Main Family,groom,adult,confirmed,no,vip,VIP Relatives,,must_sit_together:Suresh Verma,Groom mother
+Arjun Verma,Verma Core,Verma Main Family,groom,adult,confirmed,no,vip,VIP Relatives,,,Groom
+Rohan Verma,Verma Core,Verma Main Family,groom,adult,confirmed,no,vip,VIP Relatives,,must_sit_together:Priya Verma,Groom brother
+Priya Verma,Verma Core,Verma Main Family,groom,adult,confirmed,no,vip,VIP Relatives,,must_sit_together:Rohan Verma,Sister-in-law
+Vivaan Verma,Verma Core,Verma Main Family,groom,child,confirmed,no,no,,Priya Verma,,Child with Priya
+Alok Verma,Verma Uncle,Verma Main Family,groom,adult,confirmed,no,vip,,,,Groom uncle
+Kavita Verma,Verma Uncle,Verma Main Family,groom,adult,confirmed,no,vip,,,must_sit_together:Alok Verma,Groom aunt
+Siddharth Verma,Verma Uncle,Verma Main Family,groom,adult,confirmed,no,no,,,,Cousin
+Nisha Verma,Verma Uncle,Verma Main Family,groom,adult,confirmed,no,no,,,,Cousin
+Gopal Verma,Verma Elders,Verma Main Family,groom,elderly,confirmed,no,no,,,,Elder relative
+Savitri Verma,Verma Elders,Verma Main Family,groom,elderly,confirmed,no,no,,,must_sit_together:Gopal Verma,Elder relative
+Tanya Verma,Verma Core,Verma Main Family,groom,teen,confirmed,no,no,,,,Groom niece
+Dev Verma,Verma Core,Verma Main Family,groom,adult,confirmed,no,no,,,,Groom cousin
+Bansal Member 1,Bansal Family,,bride,elderly,confirmed,no,vip,,,family_must_not_share_table:Mehta Family,Conflict with Mehta Family
+Bansal Member 2,Bansal Family,,bride,elderly,confirmed,no,vip,,,,Conflict with Mehta Family
+Nitin Bansal,Bansal Family,,bride,adult,confirmed,no,no,,,,Conflict with Mehta Family
+Bansal Member 4,Bansal Family,,bride,adult,confirmed,no,no,,,,Conflict with Mehta Family
+Bansal Member 5,Bansal Family,,bride,adult,confirmed,no,no,,,,Conflict with Mehta Family
+Bansal Member 6,Bansal Family,,bride,adult,confirmed,no,no,,,,Conflict with Mehta Family
+Bansal Member 7,Bansal Family,,bride,adult,confirmed,no,no,,,,Conflict with Mehta Family
+Bansal Member 8,Bansal Family,,bride,adult,confirmed,no,no,,,,Conflict with Mehta Family
+Bansal Member 9,Bansal Family,,bride,adult,confirmed,no,no,,,,Conflict with Mehta Family
+Bansal Member 10,Bansal Family,,bride,adult,confirmed,no,no,,,,Conflict with Mehta Family
+Bansal Member 11,Bansal Family,,bride,child,confirmed,no,no,,Nitin Bansal,,Conflict with Mehta Family
+Bansal Member 12,Bansal Family,,bride,child,confirmed,no,no,,Nitin Bansal,,Conflict with Mehta Family
+Mehta Member 1,Mehta Family,,groom,elderly,confirmed,no,vip,,,family_must_not_share_table:Bansal Family,Conflict with Bansal Family
+Mehta Member 2,Mehta Family,,groom,elderly,confirmed,no,vip,,,,Conflict with Bansal Family
+Deepak Mehta,Mehta Family,,groom,adult,confirmed,no,no,,,,Conflict with Bansal Family
+Mehta Member 4,Mehta Family,,groom,adult,confirmed,no,no,,,,Conflict with Bansal Family
+Mehta Member 5,Mehta Family,,groom,adult,confirmed,no,no,,,,Conflict with Bansal Family
+Mehta Member 6,Mehta Family,,groom,adult,confirmed,no,no,,,,Conflict with Bansal Family
+Mehta Member 7,Mehta Family,,groom,adult,confirmed,no,no,,,,Conflict with Bansal Family
+Mehta Member 8,Mehta Family,,groom,adult,confirmed,no,no,,,,Conflict with Bansal Family
+Mehta Member 9,Mehta Family,,groom,adult,confirmed,no,no,,,,Conflict with Bansal Family
+Mehta Member 10,Mehta Family,,groom,adult,confirmed,no,no,,,,Conflict with Bansal Family
+Mehta Member 11,Mehta Family,,groom,child,confirmed,no,no,,Deepak Mehta,,Conflict with Bansal Family
+Mehta Member 12,Mehta Family,,groom,child,confirmed,no,no,,Deepak Mehta,,Conflict with Bansal Family
+Kapoor Member 1,Kapoor Family,Sharma Main Family,bride,elderly,confirmed,no,vip,,,,Bride maternal family
+Kapoor Member 2,Kapoor Family,Sharma Main Family,bride,elderly,confirmed,no,vip,,,,Bride maternal family
+Amit Kapoor,Kapoor Family,Sharma Main Family,bride,adult,confirmed,no,no,,,,Bride maternal family
+Kapoor Member 4,Kapoor Family,Sharma Main Family,bride,adult,confirmed,no,no,,,,Bride maternal family
+Kapoor Member 5,Kapoor Family,Sharma Main Family,bride,adult,confirmed,no,no,,,,Bride maternal family
+Kapoor Member 6,Kapoor Family,Sharma Main Family,bride,adult,confirmed,no,no,,,,Bride maternal family
+Kapoor Member 7,Kapoor Family,Sharma Main Family,bride,adult,confirmed,no,no,,,,Bride maternal family
+Kapoor Member 8,Kapoor Family,Sharma Main Family,bride,adult,confirmed,no,no,,,,Bride maternal family
+Kapoor Member 9,Kapoor Family,Sharma Main Family,bride,adult,confirmed,no,no,,,,Bride maternal family
+Kapoor Member 10,Kapoor Family,Sharma Main Family,bride,adult,confirmed,no,no,,,,Bride maternal family
+Kapoor Member 11,Kapoor Family,Sharma Main Family,bride,adult,confirmed,no,no,,,,Bride maternal family
+Kapoor Member 12,Kapoor Family,Sharma Main Family,bride,adult,confirmed,no,no,,,,Bride maternal family
+Kapoor Member 13,Kapoor Family,Sharma Main Family,bride,adult,confirmed,no,no,,,,Bride maternal family
+Kapoor Member 14,Kapoor Family,Sharma Main Family,bride,child,confirmed,no,no,,Amit Kapoor,,Bride maternal family
+Patel Member 1,Patel Family,Verma Main Family,groom,elderly,confirmed,no,vip,,,,Groom maternal family
+Patel Member 2,Patel Family,Verma Main Family,groom,elderly,confirmed,no,vip,,,,Groom maternal family
+Kunal Patel,Patel Family,Verma Main Family,groom,adult,confirmed,no,no,,,,Groom maternal family
+Patel Member 4,Patel Family,Verma Main Family,groom,adult,confirmed,no,no,,,,Groom maternal family
+Patel Member 5,Patel Family,Verma Main Family,groom,adult,confirmed,no,no,,,,Groom maternal family
+Patel Member 6,Patel Family,Verma Main Family,groom,adult,confirmed,no,no,,,,Groom maternal family
+Patel Member 7,Patel Family,Verma Main Family,groom,adult,confirmed,no,no,,,,Groom maternal family
+Patel Member 8,Patel Family,Verma Main Family,groom,adult,confirmed,no,no,,,,Groom maternal family
+Patel Member 9,Patel Family,Verma Main Family,groom,adult,confirmed,no,no,,,,Groom maternal family
+Patel Member 10,Patel Family,Verma Main Family,groom,adult,confirmed,no,no,,,,Groom maternal family
+Patel Member 11,Patel Family,Verma Main Family,groom,adult,confirmed,no,no,,,,Groom maternal family
+Patel Member 12,Patel Family,Verma Main Family,groom,adult,confirmed,no,no,,,,Groom maternal family
+Patel Member 13,Patel Family,Verma Main Family,groom,adult,confirmed,no,no,,,,Groom maternal family
+Patel Member 14,Patel Family,Verma Main Family,groom,child,confirmed,no,no,,Kunal Patel,,Groom maternal family
+Singhania Member 1,Singhania Family,,shared,elderly,confirmed,yes,vip,Business VIP,,,Business VIP
+Singhania Member 2,Singhania Family,,shared,elderly,confirmed,no,vip,Business VIP,,,Business VIP
+Singhania Member 3,Singhania Family,,shared,adult,confirmed,no,vip,Business VIP,,,Business VIP
+Singhania Member 4,Singhania Family,,shared,adult,confirmed,no,vip,Business VIP,,,Business VIP
+Singhania Member 5,Singhania Family,,shared,adult,confirmed,no,no,Business VIP,,,Business VIP
+Singhania Member 6,Singhania Family,,shared,adult,confirmed,no,no,Business VIP,,,Business VIP
+Singhania Member 7,Singhania Family,,shared,adult,confirmed,no,no,Business VIP,,,Business VIP
+Singhania Member 8,Singhania Family,,shared,adult,confirmed,no,no,Business VIP,,,Business VIP
+Singhania Member 9,Singhania Family,,shared,adult,confirmed,no,no,Business VIP,,,Business VIP
+Singhania Member 10,Singhania Family,,shared,adult,confirmed,no,no,Business VIP,,,Business VIP
+Singhania Member 11,Singhania Family,,shared,adult,confirmed,no,no,Business VIP,,,Business VIP
+Singhania Member 12,Singhania Family,,shared,adult,confirmed,no,no,Business VIP,,,Business VIP
+Malhotra Member 1,Malhotra Family,,bride,adult,confirmed,no,no,,,family_must_not_share_table:Khanna Family,Must avoid Khanna Family
+Malhotra Member 2,Malhotra Family,,bride,adult,confirmed,no,no,,,,Must avoid Khanna Family
+Malhotra Member 3,Malhotra Family,,bride,adult,confirmed,no,no,,,,Must avoid Khanna Family
+Malhotra Member 4,Malhotra Family,,bride,adult,confirmed,no,no,,,,Must avoid Khanna Family
+Malhotra Member 5,Malhotra Family,,bride,adult,confirmed,no,no,,,,Must avoid Khanna Family
+Malhotra Member 6,Malhotra Family,,bride,adult,confirmed,no,no,,,,Must avoid Khanna Family
+Malhotra Member 7,Malhotra Family,,bride,adult,confirmed,no,no,,,,Must avoid Khanna Family
+Malhotra Member 8,Malhotra Family,,bride,adult,confirmed,no,no,,,,Must avoid Khanna Family
+Malhotra Member 9,Malhotra Family,,bride,adult,confirmed,no,no,,,,Must avoid Khanna Family
+Malhotra Member 10,Malhotra Family,,bride,adult,confirmed,no,no,,,,Must avoid Khanna Family
+Malhotra Member 11,Malhotra Family,,bride,adult,confirmed,no,no,,,,Must avoid Khanna Family
+Malhotra Member 12,Malhotra Family,,bride,adult,confirmed,no,no,,,,Must avoid Khanna Family
+Khanna Member 1,Khanna Family,,groom,adult,confirmed,no,no,,,family_must_not_share_table:Malhotra Family,Must avoid Malhotra Family
+Khanna Member 2,Khanna Family,,groom,adult,confirmed,no,no,,,,Must avoid Malhotra Family
+Khanna Member 3,Khanna Family,,groom,adult,confirmed,no,no,,,,Must avoid Malhotra Family
+Khanna Member 4,Khanna Family,,groom,adult,confirmed,no,no,,,,Must avoid Malhotra Family
+Khanna Member 5,Khanna Family,,groom,adult,confirmed,no,no,,,,Must avoid Malhotra Family
+Khanna Member 6,Khanna Family,,groom,adult,confirmed,no,no,,,,Must avoid Malhotra Family
+Khanna Member 7,Khanna Family,,groom,adult,confirmed,no,no,,,,Must avoid Malhotra Family
+Khanna Member 8,Khanna Family,,groom,adult,confirmed,no,no,,,,Must avoid Malhotra Family
+Khanna Member 9,Khanna Family,,groom,adult,confirmed,no,no,,,,Must avoid Malhotra Family
+Khanna Member 10,Khanna Family,,groom,adult,confirmed,no,no,,,,Must avoid Malhotra Family
+Khanna Member 11,Khanna Family,,groom,adult,confirmed,no,no,,,,Must avoid Malhotra Family
+Khanna Member 12,Khanna Family,,groom,adult,confirmed,no,no,,,,Must avoid Malhotra Family
+Nair Member 1,Nair Family,,shared,adult,confirmed,no,no,Office Colleagues,,,Colleague family
+Nair Member 2,Nair Family,,shared,adult,confirmed,no,no,Office Colleagues,,,Colleague family
+Nair Member 3,Nair Family,,shared,adult,confirmed,no,no,Office Colleagues,,,Colleague family
+Nair Member 4,Nair Family,,shared,adult,confirmed,no,no,Office Colleagues,,,Colleague family
+Nair Member 5,Nair Family,,shared,adult,confirmed,no,no,Office Colleagues,,,Colleague family
+Nair Member 6,Nair Family,,shared,adult,confirmed,no,no,Office Colleagues,,,Colleague family
+Nair Member 7,Nair Family,,shared,adult,confirmed,no,no,Office Colleagues,,,Colleague family
+Nair Member 8,Nair Family,,shared,adult,confirmed,no,no,Office Colleagues,,,Colleague family
+Nair Member 9,Nair Family,,shared,adult,confirmed,no,no,Office Colleagues,,,Colleague family
+Nair Member 10,Nair Family,,shared,adult,confirmed,no,no,Office Colleagues,,,Colleague family
+IIT Friend 1,,,shared,adult,confirmed,no,no,IIT College Friends,,must_not_share_table:IIT Friend 12,College friend
+IIT Friend 2,,,shared,adult,confirmed,no,no,IIT College Friends,,prefer_together:IIT College Friends,College friend
+IIT Friend 3,,,shared,adult,confirmed,no,no,IIT College Friends,,prefer_together:IIT College Friends,College friend
+IIT Friend 4,,,shared,adult,confirmed,no,no,IIT College Friends,,prefer_together:IIT College Friends,College friend
+IIT Friend 5,,,shared,adult,confirmed,no,no,IIT College Friends,,,College friend
+IIT Friend 6,,,shared,adult,confirmed,no,no,IIT College Friends,,,College friend
+IIT Friend 7,,,shared,adult,confirmed,no,no,IIT College Friends,,,College friend
+IIT Friend 8,,,shared,adult,confirmed,no,no,IIT College Friends,,,College friend
+IIT Friend 9,,,shared,adult,confirmed,no,no,IIT College Friends,,,College friend
+IIT Friend 10,,,shared,adult,confirmed,no,no,IIT College Friends,,,College friend
+IIT Friend 11,,,shared,adult,confirmed,no,no,IIT College Friends,,,College friend
+IIT Friend 12,,,shared,adult,confirmed,no,no,IIT College Friends,,,College friend
+Bride Friend 1,,,bride,adult,confirmed,no,no,Bride Squad,,prefer_together:Bride Squad,Neighborhood & work friend
+Bride Friend 2,,,bride,adult,confirmed,no,no,Bride Squad,,prefer_together:Bride Squad,Neighborhood & work friend
+Bride Friend 3,,,bride,adult,confirmed,no,no,Bride Squad,,prefer_together:Bride Squad,Neighborhood & work friend
+Bride Friend 4,,,bride,adult,confirmed,no,no,Bride Squad,,prefer_together:Bride Squad,Neighborhood & work friend
+Bride Friend 5,,,bride,adult,confirmed,no,no,Bride Squad,,prefer_together:Bride Squad,Neighborhood & work friend
+Bride Friend 6,,,bride,adult,confirmed,no,no,Bride Squad,,prefer_together:Bride Squad,Neighborhood & work friend
+Bride Friend 7,,,bride,adult,confirmed,no,no,Bride Squad,,prefer_together:Bride Squad,Neighborhood & work friend
+Bride Friend 8,,,bride,adult,confirmed,no,no,Bride Squad,,prefer_together:Bride Squad,Neighborhood & work friend

@@ -18,11 +18,13 @@ import type { UnifiedArrangeOptions } from '../../utils/unifiedArrangeEngine';
 
 interface SeatingPlanWorkspaceProps {
   onUnifiedAutoArrange: (opts: UnifiedArrangeOptions) => void;
+  onSeatNewGuests: () => void;
   onStatusToast: (msg: string) => void;
 }
 
 export const SeatingPlanWorkspace: React.FC<SeatingPlanWorkspaceProps> = ({
   onUnifiedAutoArrange,
+  onSeatNewGuests,
   onStatusToast,
 }) => {
   const { tables, chairs, updateChair, swapChairGuests, assignGuestToChair, setActiveTab } =
@@ -202,6 +204,13 @@ export const SeatingPlanWorkspace: React.FC<SeatingPlanWorkspaceProps> = ({
           >
             <Sparkles className="w-3.5 h-3.5" />
             Auto Arrange
+          </button>
+          <button
+            onClick={onSeatNewGuests}
+            title="Seat newly added or unassigned guests without moving existing tables"
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-medium text-slate-700"
+          >
+            Seat New Guests
           </button>
           <button
             onClick={() => setActiveTab('layout')}

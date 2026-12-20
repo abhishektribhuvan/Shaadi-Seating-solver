@@ -35,6 +35,13 @@ interface GuestState {
 
   setLastSeatingSummary: (summary: SeatingPlanSummary | null) => void;
   loadSampleWedding40: () => void;
+  loadGuestSnapshot: (snap?: {
+    families: Family[];
+    groups: GuestGroup[];
+    guests: Guest[];
+    relationships: GuestRelationship[];
+    lastSeatingSummary?: SeatingPlanSummary | null;
+  }) => void;
 }
 
 const initialFamilies: Family[] = [
@@ -568,6 +575,26 @@ export const useGuestStore = create<GuestState>((set, get) => ({
       });
     }
     set({ families: fams, guests: generated });
+  },
+
+  loadGuestSnapshot: (snap) => {
+    if (!snap) {
+      set({
+        families: initialFamilies,
+        groups: initialGroups,
+        guests: initialGuests,
+        relationships: initialRelationships,
+        lastSeatingSummary: null,
+      });
+      return;
+    }
+    set({
+      families: snap.families ?? [],
+      groups: snap.groups ?? [],
+      guests: snap.guests ?? [],
+      relationships: snap.relationships ?? [],
+      lastSeatingSummary: snap.lastSeatingSummary ?? null,
+    });
   },
 }));
 

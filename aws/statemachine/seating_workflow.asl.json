@@ -1,0 +1,50 @@
+{
+  "Comment": "Shaadi Seating Solver — Multi-step Seating Optimization Workflow",
+  "StartAt": "ValidateVenueAndGuests",
+  "States": {
+    "ValidateVenueAndGuests": {
+      "Type": "Task",
+      "Resource": "${WorkflowLambdaArn}",
+      "Parameters": {
+        "step": "validate",
+        "payload.$": "$"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": ["States.TaskFailed"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Next": "ArrangeTables"
+    },
+    "ArrangeTables": {
+      "Type": "Task",
+      "Resource": "${WorkflowLambdaArn}",
+      "Parameters": {
+        "step": "arrange_tables",
+        "payload.$": "$"
+      },
+      "Next": "OptimizeSeating"
+    },
+    "OptimizeSeating": {
+      "Type": "Task",
+      "Resource": "${WorkflowLambdaArn}",
+      "Parameters": {
+        "step": "optimize_seating",
+        "payload.$": "$"
+      },
+      "Next": "SaveSeatingPlan"
+    },
+    "SaveSeatingPlan": {
+      "Type": "Task",
+      "Resource": "${WorkflowLambdaArn}",
+      "Parameters": {
+        "step": "save_plan",
+        "payload.$": "$"
+      },
+      "End": true
+    }
+  }
+}

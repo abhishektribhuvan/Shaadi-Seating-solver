@@ -9,18 +9,24 @@ import {
   Map,
   ClipboardList,
   PanelRight,
+  ArrowLeft,
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import { downloadFloorPlanPNG } from '../../utils/exportPng';
 
 interface TopToolbarProps {
   onStatusToast: (msg: string) => void;
   onAutoArrange: () => void;
+  onSaveProject: () => void;
+  onBackHome: () => void;
   onOpenExport?: () => void;
 }
 
 export const TopToolbar: React.FC<TopToolbarProps> = ({
   onStatusToast,
   onAutoArrange,
+  onSaveProject,
+  onBackHome,
   onOpenExport,
 }) => {
   const {
@@ -41,7 +47,6 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
     toggleInspector,
     undo,
     redo,
-    saveToLocal,
     resetVenue,
     resetEmptyTemplate,
     setZoom,
@@ -87,8 +92,17 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   };
 
   const handleSave = () => {
-    saveToLocal();
-    onStatusToast('Workspace saved');
+    onSaveProject();
+    onStatusToast('Project & preferences saved');
+  };
+
+  const handleExportPNG = () => {
+    if (downloadFloorPlanPNG(`${venue.name.replace(/\s+/g, '_').toLowerCase()}.png`)) {
+      onStatusToast('Downloaded Floor Plan PNG');
+    } else {
+      onStatusToast('Switch to 1. Venue & Layout to export Floor Plan PNG');
+    }
+    setOpenMenu(null);
   };
 
   const menus: Record<
@@ -97,13 +111,14 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   > = {
     File: [
       {
-        label: 'Save Workspace',
+        label: 'Save Project',
         action: () => {
           handleSave();
           setOpenMenu(null);
         },
         shortcut: 'Ctrl+S',
       },
+      { label: 'Export Floor Plan PNG', action: handleExportPNG },
       { label: 'Export Layout JSON', action: handleExportJSON },
       {
         label: 'New Empty Template (Usable + VIP)',
@@ -290,17 +305,23 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
 
   return (
     <header className="h-12 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-3 shrink-0 z-30">
-      {/* Left: Brand + Compact Menus */}
-      <div className="flex items-center gap-3" ref={menuRef}>
+      {/* Left: Back to Projects + Brand + Compact Menus */}
+      <div className="flex items-center gap-2.5" ref={menuRef}>
+        <button
+          onClick={onBackHome}
+          title="Back to Projects Dashboard"
+          className="px-2 py-1 rounded-md hover:bg-slate-100 text-slate-600 text-xs font-medium flex items-center gap-1"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span className="hidden md:inline">Projects</span>
+        </button>
+        <div className="h-5 w-px bg-slate-200" />
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
             SS
           </div>
           <div className="hidden xl:block">
-            <div className="text-xs font-semibold text-slate-800 leading-tight">
-              Shaadi Seating
-            </div>
-            <div className="text-[10px] text-slate-400 truncate max-w-[140px]">
+            <div className="text-xs font-semibold text-slate-800 leading-tight truncate max-w-[150px]">
               {venue.name}
             </div>
           </div>

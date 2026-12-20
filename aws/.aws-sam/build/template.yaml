@@ -1,0 +1,179 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: "Shaadi Seating Solver \u2014 Serverless AWS Backend (API Gateway, Lambda,\
+  \ Step Functions, DynamoDB, Cognito)"
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 30
+    MemorySize: 512
+    Environment:
+      Variables:
+        EVENTS_TABLE:
+          Ref: EventsTable
+        USER_PREFS_TABLE:
+          Ref: UserPrefsTable
+Resources:
+  ShaadiUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: shaadi-seating-users
+      AutoVerifiedAttributes:
+      - email
+      UsernameAttributes:
+      - email
+  ShaadiUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: shaadi-web-client
+      UserPoolId:
+        Ref: ShaadiUserPool
+      ExplicitAuthFlows:
+      - ALLOW_USER_PASSWORD_AUTH
+      - ALLOW_REFRESH_TOKEN_AUTH
+      - ALLOW_USER_SRP_AUTH
+  EventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: ShaadiEvents
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+      - AttributeName: userId
+        AttributeType: S
+      - AttributeName: eventId
+        AttributeType: S
+      KeySchema:
+      - AttributeName: userId
+        KeyType: HASH
+      - AttributeName: eventId
+        KeyType: RANGE
+  UserPrefsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: ShaadiUserPrefs
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+      - AttributeName: userId
+        AttributeType: S
+      KeySchema:
+      - AttributeName: userId
+        KeyType: HASH
+  ShaadiHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+        - '*'
+        AllowMethods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+        - OPTIONS
+        AllowHeaders:
+        - Content-Type
+        - Authorization
+  EventsHandlerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: EventsHandlerFunction
+      Handler: events.handler
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN:
+            Ref: SeatingOptimizationStateMachine
+      Policies:
+      - DynamoDBCrudPolicy:
+          TableName:
+            Ref: EventsTable
+      - DynamoDBCrudPolicy:
+          TableName:
+            Ref: UserPrefsTable
+      - StepFunctionsExecutionPolicy:
+          StateMachineName:
+            Fn::GetAtt:
+            - SeatingOptimizationStateMachine
+            - Name
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: ShaadiHttpApi
+            Path: /api/health
+            Method: GET
+        ListEvents:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: ShaadiHttpApi
+            Path: /api/events
+            Method: GET
+        CreateEvent:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: ShaadiHttpApi
+            Path: /api/events
+            Method: POST
+        SaveVenue:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: ShaadiHttpApi
+            Path: /api/events/{id}/venue
+            Method: PUT
+        GetLayout:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: ShaadiHttpApi
+            Path: /api/events/{id}/layout
+            Method: GET
+        OptimizeEvent:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: ShaadiHttpApi
+            Path: /api/events/{id}/optimize
+            Method: POST
+    Metadata:
+      SamResourceId: EventsHandlerFunction
+  WorkflowStepFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: WorkflowStepFunction
+      Handler: workflowSteps.handler
+      Policies:
+      - DynamoDBCrudPolicy:
+          TableName:
+            Ref: EventsTable
+    Metadata:
+      SamResourceId: WorkflowStepFunction
+  SeatingOptimizationStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      DefinitionUri: ..\..\statemachine\seating_workflow.asl.json
+      DefinitionSubstitutions:
+        WorkflowLambdaArn:
+          Fn::GetAtt:
+          - WorkflowStepFunction
+          - Arn
+      Policies:
+      - LambdaInvokePolicy:
+          FunctionName:
+            Ref: WorkflowStepFunction
+Outputs:
+  ApiEndpointUrl:
+    Description: Base URL for VITE_API_URL in AWS Amplify
+    Value:
+      Fn::Sub: https://${ShaadiHttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  CognitoUserPoolId:
+    Value:
+      Ref: ShaadiUserPool
+  CognitoClientId:
+    Value:
+      Ref: ShaadiUserPoolClient
+  StateMachineArn:
+    Value:
+      Ref: SeatingOptimizationStateMachine

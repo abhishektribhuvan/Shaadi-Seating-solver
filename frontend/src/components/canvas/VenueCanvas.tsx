@@ -13,6 +13,7 @@ import {
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { useGuestStore } from '../../store/useGuestStore';
 import { cmToUnit, formatDimension } from '../../utils/units';
+import { registerKonvaStage } from '../../utils/exportPng';
 import type {
   Chair,
   DiningTable,
@@ -76,6 +77,11 @@ export const VenueCanvas: React.FC = () => {
   const familyMap = new Map(families.map((f) => [f.id, f.name]));
 
   const scale = BASE_PX_PER_CM * zoom;
+
+  useEffect(() => {
+    registerKonvaStage(stageRef.current);
+    return () => registerKonvaStage(null);
+  }, []);
 
   // ResizeObserver to keep Stage matched to container
   useEffect(() => {
